@@ -58,10 +58,20 @@ struct prssdWidgetEntryView: View {
     var entry: BouquetEntry
 
     private var isLetter: Bool { entry.posy?.blooms.isEmpty ?? false }
-    private var petalCount: Int {
-        // A touch of variety: more distinct blooms → fuller daisy.
-        let n = Set(entry.posy?.blooms ?? []).count
-        return min(max(n + 4, 6), 10)
+
+    /// The lock-screen bouquet: iOS renders accessory widgets in a single tint,
+    /// so this shows the *actual* bouquet as a monochrome silhouette (not a
+    /// generic stand-in). Falls back to an envelope for letters / a daisy when
+    /// there's nothing yet.
+    @ViewBuilder private var accessoryBouquet: some View {
+        if isLetter {
+            Image(systemName: "envelope.fill").resizable().scaledToFit()
+        } else if let p = entry.posy, !p.blooms.isEmpty {
+            PosyView(blooms: p.bloomSpecs, greens: false, showWrap: false)
+                .environment(\.flowerPlain, true)
+        } else {
+            AccessoryDaisy()
+        }
     }
 
     var body: some View {
@@ -72,16 +82,13 @@ struct prssdWidgetEntryView: View {
         case .accessoryCircular:
             ZStack {
                 AccessoryContainer()
-                if isLetter { Image(systemName: "envelope.fill").resizable().scaledToFit().padding(9) }
-                else { AccessoryDaisy(petals: petalCount).padding(5) }
+                accessoryBouquet.padding(2)
             }
             .containerBackground(.clear, for: .widget)
 
         case .accessoryRectangular:
             HStack(spacing: 8) {
-                (isLetter ? AnyView(Image(systemName: "envelope.fill").resizable().scaledToFit())
-                          : AnyView(AccessoryDaisy(petals: petalCount)))
-                    .frame(width: 34, height: 34)
+                accessoryBouquet.frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("prssd").font(.headline)
                     Text(fromText).font(.caption2).lineLimit(1)
