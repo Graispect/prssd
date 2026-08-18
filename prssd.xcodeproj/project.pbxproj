@@ -104,6 +104,8 @@
 				Palette.swift,
 				Posy.swift,
 				PressedFlower.swift,
+				Fonts/VT323-Regular.ttf,
+				Fonts/MartianMono.ttf,
 			);
 			target = 4D549F22302FA786004273A0 /* prssdMessages */;
 		};

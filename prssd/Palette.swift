@@ -10,6 +10,22 @@
 //
 
 import SwiftUI
+import CoreText
+
+/// Registers the bundled fonts in whatever process loads it — the app AND the
+/// iMessage extension are separate processes, so each must register on its own.
+enum AppFonts {
+    private static var done = false
+    static func register() {
+        guard !done else { return }
+        done = true
+        for name in ["VT323-Regular", "MartianMono"] {
+            if let url = Bundle.main.url(forResource: name, withExtension: "ttf") {
+                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+            }
+        }
+    }
+}
 
 private func hex(_ v: UInt) -> Color {
     Color(red: Double((v >> 16) & 0xFF) / 255,

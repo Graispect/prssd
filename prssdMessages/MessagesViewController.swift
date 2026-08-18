@@ -14,6 +14,7 @@ final class MessagesViewController: MSMessagesAppViewController {
 
     override func willBecomeActive(with conversation: MSConversation) {
         super.willBecomeActive(with: conversation)
+        AppFonts.register()   // this is a separate process — register VT323 here too
         presentUI()
     }
 

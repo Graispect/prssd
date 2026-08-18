@@ -67,6 +67,7 @@ private struct MessageBuilder: View {
 
     var body: some View {
         VStack(spacing: 8) {
+            header
             PosyView(blooms: picked, greens: includeGreens)
                 .frame(height: 140)
                 .animation(.spring(response: 0.35, dampingFraction: 0.75), value: picked.count)
@@ -84,6 +85,14 @@ private struct MessageBuilder: View {
             picker
             sendBar
         }
+    }
+
+    private var header: some View {
+        VStack(spacing: 0) {
+            Text("prssd").vt(34).foregroundStyle(Palette.text)
+            Text("a pressed bouquet").vt(18).foregroundStyle(Palette.textSoft)
+        }
+        .padding(.top, 6)
     }
 
     private var controls: some View {
