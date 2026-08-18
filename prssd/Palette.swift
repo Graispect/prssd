@@ -1,0 +1,63 @@
+//
+//  Palette.swift
+//  prssd
+//
+//  App chrome colours + type. mk's glitch-blue direction: a flat grey canvas,
+//  pure-blue VT323 pixel type, periwinkle buttons. These are FIXED colours
+//  (not theme-adaptive) — the look is deliberate in both light and dark.
+//  Flower colours live separately in PressedFlower.swift (`Bloom`) and stay
+//  botanically true regardless of the chrome.
+//
+
+import SwiftUI
+
+private func hex(_ v: UInt) -> Color {
+    Color(red: Double((v >> 16) & 0xFF) / 255,
+          green: Double((v >> 8) & 0xFF) / 255,
+          blue: Double(v & 0xFF) / 255)
+}
+
+extension Color {
+    /// Adaptive colour used by the botanical flowers. Components are 0...1 sRGB.
+    init(light: (Double, Double, Double), dark: (Double, Double, Double)) {
+        self = Color(UIColor { traits in
+            let c = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
+        })
+    }
+}
+
+enum Palette {
+    /// App background.
+    static let paper      = hex(0x737373)
+    /// Cards / boxes — a lighter grey so blue type reads on top.
+    static let card       = hex(0xB0B0B0)
+    /// Primary type.
+    static let text       = hex(0x0000FF)
+    /// Muted type (captions, meanings).
+    static let textSoft   = hex(0x2A2AB8)
+    /// Buttons.
+    static let button     = hex(0x7F7FFF)
+    static let buttonText = hex(0xFFFFFF)
+
+    /// Dark linework for the botanical flowers (kept dark, not blue).
+    static let ink        = hex(0x2A2F3A)
+
+    /// Warm accent used by sunflower etc.
+    static let gold       = hex(0xE7B93F)
+    static let goldDeep   = hex(0xBD9228)
+}
+
+extension Font {
+    /// The house type: VT323 pixel font.
+    static func vt(_ size: CGFloat) -> Font { .custom("VT323-Regular", size: size) }
+}
+
+extension View {
+    /// VT323, emphasised bold, lowercased.
+    func vt(_ size: CGFloat) -> some View {
+        self.font(.custom("VT323-Regular", size: size))
+            .fontWeight(.bold)
+            .textCase(.lowercase)
+    }
+}

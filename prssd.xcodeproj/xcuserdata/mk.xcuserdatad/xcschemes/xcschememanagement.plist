@@ -9,6 +9,34 @@
 			<key>orderHint</key>
 			<integer>0</integer>
 		</dict>
+		<key>prssdMessages.xcscheme_^#shared#^_</key>
+		<dict>
+			<key>orderHint</key>
+			<integer>2</integer>
+		</dict>
+		<key>prssdWidgetExtension.xcscheme_^#shared#^_</key>
+		<dict>
+			<key>orderHint</key>
+			<integer>1</integer>
+		</dict>
+	</dict>
+	<key>SuppressBuildableAutocreation</key>
+	<dict>
+		<key>4D549E04302F4C44004273A0</key>
+		<dict>
+			<key>primary</key>
+			<true/>
+		</dict>
+		<key>4D549E47302F66CF004273A0</key>
+		<dict>
+			<key>primary</key>
+			<true/>
+		</dict>
+		<key>4D549F22302FA786004273A0</key>
+		<dict>
+			<key>primary</key>
+			<true/>
+		</dict>
 	</dict>
 </dict>
 </plist>

@@ -2,8 +2,6 @@
 //  prssdWidgetBundle.swift
 //  prssdWidget
 //
-//  Created by M K on 14/08/2026.
-//
 
 import WidgetKit
 import SwiftUI
@@ -12,6 +10,5 @@ import SwiftUI
 struct prssdWidgetBundle: WidgetBundle {
     var body: some Widget {
         prssdWidget()
-        prssdWidgetLiveActivity()
     }
 }

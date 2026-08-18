@@ -2,20 +2,116 @@
 //  ContentView.swift
 //  prssd
 //
-//  Created by M K on 14/08/2026.
+//  Home + garden. Make a bouquet, open one someone sent you, and watch your
+//  garden of pressed exchanges grow.
 //
 
 import SwiftUI
 
 struct ContentView: View {
+    @State private var garden = Garden()
+    @State private var incoming: IncomingBouquet?
+    @State private var showPaste = false
+
+    private let cols = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        NavigationStack {
+            ZStack {
+                Palette.paper.ignoresSafeArea()
+                GeometryReader { geo in
+                    ScrollView {
+                        VStack(spacing: 18) {
+                            Spacer(minLength: 24)
+                            header
+                            actions
+                            if !garden.entries.isEmpty { gardenSection }
+                            Spacer(minLength: 24)
+                        }
+                        .frame(minHeight: geo.size.height)
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 28)
+                    }
+                }
+            }
+            .navigationDestination(item: $incoming) { ReceiveView(posy: $0.posy) }
         }
-        .padding()
+        .tint(Palette.text)
+        .environment(garden)
+        .sheet(isPresented: $showPaste) {
+            PasteSheet { posy in incoming = IncomingBouquet(posy: posy) }
+                .environment(garden)
+        }
+        .onOpenURL { url in
+            if let posy = PosyCodec.decode(from: url) { incoming = IncomingBouquet(posy: posy) }
+        }
+    }
+
+    private var header: some View {
+        VStack(spacing: 6) {
+            Text("prssd").vt(64).foregroundStyle(Palette.text)
+            Text("a pressed bouquet, and a letter back")
+                .vt(20).foregroundStyle(Palette.textSoft)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.top, 10)
+    }
+
+    private var actions: some View {
+        VStack(spacing: 12) {
+            NavigationLink(destination: BuilderView()) {
+                bigButton("make a bouquet", filled: true)
+            }
+            Button { showPaste = true } label: {
+                bigButton("open a bouquet", filled: false)
+            }
+            NavigationLink(destination: FlowerGalleryView()) {
+                bigButton("see all flowers", filled: false)
+            }
+        }
+    }
+
+    private func bigButton(_ text: String, filled: Bool) -> some View {
+        Text(text)
+            .vt(30)
+            .foregroundStyle(filled ? Palette.buttonText : Palette.text)
+            .frame(maxWidth: .infinity)
+            .frame(height: filled ? 60 : 52)
+            .background(RoundedRectangle(cornerRadius: 16).fill(filled ? Palette.button : Palette.card))
+    }
+
+    private var gardenSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("YOUR GARDEN")
+                .vt(20).foregroundStyle(Palette.textSoft)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 10)
+
+            LazyVGrid(columns: cols, spacing: 12) {
+                ForEach(garden.entries) { entry in
+                    Button { incoming = IncomingBouquet(posy: entry.posy) } label: {
+                        gardenCard(entry)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func gardenCard(_ entry: GardenEntry) -> some View {
+        VStack(spacing: 6) {
+            if entry.isLetter {
+                Text("✉").font(.system(size: 54)).foregroundStyle(Palette.text).frame(height: 120)
+            } else {
+                PosyView(blooms: entry.posy.bloomSpecs, greens: entry.posy.greens, showWrap: false)
+                    .frame(height: 120)
+            }
+            Text(entry.received ? "from \(entry.posy.from)" : "to \(entry.posy.to)")
+                .vt(16).foregroundStyle(Palette.text).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
     }
 }
 
