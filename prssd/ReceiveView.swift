@@ -31,7 +31,7 @@ struct ReceiveView: View {
                         letterHeader
                     } else {
                         PosyView(blooms: posy.bloomSpecs, greens: posy.greens)
-                            .frame(height: 230)
+                            .frame(maxWidth: 420, minHeight: 230, maxHeight: 230)
                     }
                     card
                     if !isLetter { meaning }

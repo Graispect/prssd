@@ -28,9 +28,10 @@ struct ContentView: View {
                             if !garden.entries.isEmpty { gardenSection }
                             Spacer(minLength: 24)
                         }
-                        .frame(minHeight: geo.size.height)
                         .padding(.horizontal, 22)
                         .padding(.vertical, 28)
+                        .frame(maxWidth: 560)
+                        .frame(maxWidth: .infinity, minHeight: geo.size.height)
                     }
                 }
             }

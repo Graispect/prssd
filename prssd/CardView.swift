@@ -35,7 +35,7 @@ struct CardView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     PosyView(blooms: blooms, greens: greens)
-                        .frame(height: 200)
+                        .frame(maxWidth: 420, minHeight: 200, maxHeight: 200)
 
                     card
                     meaning

@@ -40,7 +40,7 @@ struct BuilderView: View {
     private var preview: some View {
         VStack(spacing: 6) {
             PosyView(blooms: picked, greens: includeGreens)
-                .frame(height: 300)
+                .frame(maxWidth: 420, minHeight: 300, maxHeight: 300)
                 .padding(.top, 8)
                 .animation(.spring(response: 0.4, dampingFraction: 0.75), value: picked.count)
                 .animation(.easeInOut(duration: 0.25), value: includeGreens)

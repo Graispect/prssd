@@ -90,6 +90,8 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Bouquet.swift,
+				"Fonts/VT323-Regular.ttf",
+				Fonts/MartianMono.ttf,
 				Garden.swift,
 				Palette.swift,
 				Posy.swift,
