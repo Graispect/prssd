@@ -122,37 +122,20 @@ private struct Petal: View {
     var body: some View {
         let shape = PetalShape(pointiness: pointiness, notch: notch, seed: seed)
         shape
-            // Deeper at the base, bright toward the tip — a fuller falloff.
+            // Deeper at the base, bright toward the tip, with a brighter band up
+            // the middle — base shading + centre sheen baked into one gradient so
+            // there's no extra offscreen pass.
             .fill(LinearGradient(
                 stops: [.init(color: base, location: 0.0),
-                        .init(color: base, location: 0.12),
-                        .init(color: tip,  location: 0.78),
+                        .init(color: base, location: 0.14),
+                        .init(color: tip,  location: 0.74),
                         .init(color: tip,  location: 1.0)],
                 startPoint: .bottom, endPoint: .top))
-            // Watercolour pooling: the darker tone bleeds inward from the edges.
+            // One soft sheen down the petal's own shape — no blur, no clip.
             .overlay(
-                shape.stroke(base, lineWidth: width * 0.22)
-                    .blur(radius: width * 0.12)
-                    .clipShape(shape)
-                    .opacity(0.65)
-            )
-            // A soft sheen down the centre fold so the petal curves to the light.
-            .overlay(
-                Capsule()
-                    .fill(LinearGradient(colors: [.clear, .white.opacity(0.5), .clear],
-                                         startPoint: .bottom, endPoint: .top))
-                    .frame(width: width * 0.34)
-                    .blur(radius: width * 0.14)
-                    .padding(.vertical, length * 0.12)
+                shape.fill(LinearGradient(colors: [.clear, .white.opacity(0.22), .clear],
+                                          startPoint: .bottom, endPoint: .top))
                     .blendMode(.softLight)
-                    .clipShape(shape)
-            )
-            // A faint shadow tucked at the base, where petals overlap behind.
-            .overlay(
-                shape.fill(LinearGradient(colors: [Palette.ink.opacity(0.18), .clear],
-                                          startPoint: .bottom, endPoint: .center))
-                    .blendMode(.multiply)
-                    .clipShape(shape)
             )
             // Loose ink outline (the digibouquet signature).
             .overlay(shape.stroke(Palette.ink.opacity(0.7), lineWidth: 1.1))
@@ -261,15 +244,16 @@ private struct DiscCenter: View {
                     .frame(width: d, height: d)
                     .offset(x: CGFloat(cos(a)) * r, y: CGFloat(sin(a)) * r)
             }
-            // Rim shadow domes the disc so it sits raised, not flat.
-            Circle().stroke(core.opacity(0.5), lineWidth: radius * 0.2)
-                .blur(radius: radius * 0.16)
-                .clipShape(Circle())
+            // Rim shading domes the disc so it sits raised, not flat — a plain
+            // radial gradient, no blur.
+            Circle().fill(RadialGradient(colors: [.clear, .clear, core.opacity(0.5)],
+                                         center: .center,
+                                         startRadius: radius * 0.4, endRadius: radius))
             // Soft top-left highlight — the light coming from the same corner as
             // the petal sheen.
-            Circle().fill(RadialGradient(colors: [.white.opacity(0.32), .clear],
+            Circle().fill(RadialGradient(colors: [.white.opacity(0.3), .clear],
                                          center: .init(x: 0.36, y: 0.30),
-                                         startRadius: 0, endRadius: radius * 0.75))
+                                         startRadius: 0, endRadius: radius * 0.72))
                 .blendMode(.softLight)
         }
         .frame(width: radius * 2, height: radius * 2)
@@ -438,15 +422,10 @@ private struct RadialFlowerView: View {
     private func layer(count: Int, length: CGFloat, width: CGFloat,
                        angleOffset: Double, dim: Double) -> some View {
         ForEach(0..<count, id: \.self) { i in
-            // Each petal catches the light a little differently, so the bloom
-            // reads as many hand-tinted petals rather than one flat colour.
-            let tone = frac(i, angleOffset + 4)
             Petal(length: length, width: width,
                   base: p.petalBack.opacity(dim), tip: p.petal.opacity(dim),
                   pointiness: p.pointiness, notch: p.notch, vein: p.vein,
                   seed: CGFloat(i) * 12.9 + angleOffset + 1)
-                .brightness((tone - 0.5) * 0.06)
-                .saturation(0.92 + tone * 0.16)
                 .offset(y: -(length / 2) - p.centerRadius * 0.2)
                 .rotationEffect(.degrees(Double(i) / Double(count) * 360 + angleOffset))
         }
@@ -704,7 +683,6 @@ struct PressedFlowerView: View {
 
     var body: some View {
         content
-            .overlay(plain ? nil : AnyView(GrainOverlay().mask(content)))
             .saturation(spec.isGreenery ? 1.0 : 1.16)   // let the blooms sing
             .frame(width: base, height: base)
             .scaleEffect(diameter / base)

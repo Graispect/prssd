@@ -46,7 +46,7 @@ private struct FlowerCard: View {
     let spec: FlowerSpec
     var body: some View {
         VStack(spacing: 6) {
-            PressedFlowerView(spec: spec, diameter: 116, sways: true, showStem: true)
+            PressedFlowerView(spec: spec, diameter: 116, sways: false, showStem: true)
                 .frame(width: 116, height: 120)
             VStack(spacing: 2) {
                 Text(spec.name)

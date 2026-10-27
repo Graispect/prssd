@@ -47,7 +47,6 @@ struct CardView: View {
 
                     card
                     cardStyleBar
-                    meaning
                 }
                 .padding(20)
             }
@@ -128,36 +127,6 @@ struct CardView: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 4)
-    }
-
-    // MARK: meaning reveal
-
-    private var meaning: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("this bouquet says...")
-                .vt(24).foregroundStyle(Palette.text)
-            ForEach(Array(uniqueMeanings.enumerated()), id: \.offset) { _, m in
-                HStack(alignment: .top, spacing: 8) {
-                    Text(m.name).vt(18).foregroundStyle(Palette.text)
-                        .frame(width: 110, alignment: .leading)
-                    Text(m.meaning).vt(16).foregroundStyle(Palette.textSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(18)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card.opacity(0.6)))
-    }
-
-    /// Each distinct bloom once, in order.
-    private var uniqueMeanings: [(name: String, meaning: String)] {
-        var seen = Set<String>()
-        return blooms.compactMap { spec in
-            guard !seen.contains(spec.id) else { return nil }
-            seen.insert(spec.id)
-            return (spec.name, spec.meaning)
-        }
     }
 
     // MARK: send

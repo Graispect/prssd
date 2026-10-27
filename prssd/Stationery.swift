@@ -10,7 +10,8 @@
 import SwiftUI
 
 struct Stationery<Content: View>: View {
-    /// A bloom pressed into the corner (dried, faded), if any.
+    /// Accepted for call-site compatibility but no longer drawn on the card —
+    /// the pressed-flower keepsake now lives only on the envelope's wax seal.
     var seal: FlowerSpec? = nil
     /// The paper colour. The ink colour is applied by the text inside.
     var paper: Color = Bloom.cream
@@ -34,17 +35,5 @@ struct Stationery<Content: View>: View {
                             .padding(6)
                     )
             )
-            .overlay(alignment: .topTrailing) { sealView }
-    }
-
-    @ViewBuilder private var sealView: some View {
-        if let seal {
-            PressedFlowerView(spec: seal, diameter: 58)
-                .saturation(0.5)                 // dried
-                .opacity(0.9)
-                .rotationEffect(.degrees(13))    // tucked in at a slant
-                .offset(x: -6, y: 10)
-                .allowsHitTesting(false)
-        }
     }
 }

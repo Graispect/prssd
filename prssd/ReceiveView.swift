@@ -21,7 +21,6 @@ struct ReceiveView: View {
     @State private var goReply = false
     @State private var bloom: Double = 0        // unfold driver
     @State private var press: Double = 0        // flatten-under-glass driver
-    @State private var revealCount = 0          // meaning lines shown so far
 
     private var isLetter: Bool { posy.blooms.isEmpty }
 
@@ -38,7 +37,6 @@ struct ReceiveView: View {
                     }
                     EnvelopeReveal(paper: posy.paperColor, seal: cardSeal,
                                    startRevealed: garden.contains(posy)) { card }
-                    if !isLetter { meaning }
                     actions
                 }
                 .padding(20)
@@ -51,13 +49,12 @@ struct ReceiveView: View {
         .onAppear(perform: open)
     }
 
-    /// First impression: unfold the bouquet, pat in each bloom, then let the
-    /// hidden meaning surface line by line. If it's already in the garden, show
-    /// it at rest — pressed, bloomed, revealed.
+    /// First impression: unfold the bouquet and pat in each bloom. If it's
+    /// already in the garden, show it at rest — pressed and bloomed.
     private func open() {
         Haptics.warmUp()
         if garden.contains(posy) {
-            pressed = true; bloom = 1; press = 1; revealCount = uniqueMeanings.count
+            pressed = true; bloom = 1; press = 1
             return
         }
         withAnimation(.easeOut(duration: 1.5)) { bloom = 1 }
@@ -65,19 +62,6 @@ struct ReceiveView: View {
         for i in 0..<count {
             let t = 0.5 + Double(i) * (0.95 / Double(count))
             DispatchQueue.main.asyncAfter(deadline: .now() + t) { Haptics.bloomIn() }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.55) { revealMeaning() }
-    }
-
-    /// "this bouquet says…" — each flower's word rises in on its own beat.
-    private func revealMeaning() {
-        let n = uniqueMeanings.count
-        guard n > 0 else { return }
-        for i in 0..<n {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.38) {
-                withAnimation(.easeOut(duration: 0.45)) { revealCount = i + 1 }
-                Haptics.reveal()
-            }
         }
     }
 
@@ -97,24 +81,6 @@ struct ReceiveView: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
-    }
-
-    private var meaning: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("this bouquet says...").vt(24).foregroundStyle(Palette.text)
-            ForEach(Array(uniqueMeanings.prefix(revealCount).enumerated()), id: \.offset) { _, m in
-                HStack(alignment: .top, spacing: 8) {
-                    Text(m.name).vt(18).foregroundStyle(Palette.text)
-                        .frame(width: 110, alignment: .leading)
-                    Text(m.meaning).vt(16).foregroundStyle(Palette.textSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .transition(.move(edge: .leading).combined(with: .opacity))
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(18)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card.opacity(0.6)))
     }
 
     private var actions: some View {
@@ -145,15 +111,6 @@ struct ReceiveView: View {
             .frame(maxWidth: .infinity)
             .frame(height: 54)
             .background(RoundedRectangle(cornerRadius: 14).fill(filled ? Palette.button : Palette.card))
-    }
-
-    private var uniqueMeanings: [(name: String, meaning: String)] {
-        var seen = Set<String>()
-        return posy.bloomSpecs.compactMap { spec in
-            guard !seen.contains(spec.id) else { return nil }
-            seen.insert(spec.id)
-            return (spec.name, spec.meaning)
-        }
     }
 }
 
