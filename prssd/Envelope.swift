@@ -8,6 +8,27 @@
 
 import SwiftUI
 
+/// An Archimedean spiral, pressed into the wax seal like a signet swirl.
+private struct SpiralShape: Shape {
+    var turns: Double = 2.6
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        let maxR = min(rect.width, rect.height) / 2
+        let steps = 140
+        let maxTheta = turns * 2 * .pi
+        for i in 0...steps {
+            let t = Double(i) / Double(steps)
+            let theta = t * maxTheta
+            let r = maxR * CGFloat(t)
+            let pt = CGPoint(x: c.x + r * CGFloat(cos(theta)),
+                             y: c.y + r * CGFloat(sin(theta)))
+            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+        }
+        return p
+    }
+}
+
 /// The triangular flap folded over the top of the envelope.
 private struct FlapShape: Shape {
     func path(in r: CGRect) -> Path {
@@ -88,15 +109,29 @@ struct EnvelopeReveal<Card: View>: View {
         .frame(height: 164)
     }
 
-    @ViewBuilder private var sealBadge: some View {
-        if let seal {
-            PressedFlowerView(spec: seal, diameter: 50)
-                .environment(\.flowerInBouquet, true)
-                .saturation(0.6)
-        } else {
-            Circle().fill(Palette.button)
-                .frame(width: 36, height: 36)
-                .overlay(Circle().stroke(Palette.ink.opacity(0.2), lineWidth: 1))
+    /// A domed wax seal with a swirl pressed into it.
+    private var sealBadge: some View {
+        ZStack {
+            // The wax blob: a lit dome with a soft rim.
+            Circle()
+                .fill(RadialGradient(colors: [Palette.button,
+                                              Palette.button.opacity(0.80)],
+                                     center: .init(x: 0.38, y: 0.32),
+                                     startRadius: 0, endRadius: 24))
+                .overlay(Circle().stroke(Palette.ink.opacity(0.18), lineWidth: 1))
+                .frame(width: 46, height: 46)
+                .shadow(color: Palette.ink.opacity(0.25), radius: 3, x: 0, y: 2)
+            // The swirl, pressed in — a darker debossed line under a faint
+            // light edge, so it reads as stamped into the wax.
+            SpiralShape()
+                .stroke(Palette.ink.opacity(0.28),
+                        style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                .frame(width: 30, height: 30)
+                .offset(x: 0.5, y: 0.5)
+            SpiralShape()
+                .stroke(Palette.buttonText.opacity(0.85),
+                        style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                .frame(width: 30, height: 30)
         }
     }
 }
