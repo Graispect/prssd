@@ -148,26 +148,13 @@ private struct GrainOverlay: View {
     }
 }
 
-/// A soft watercolour wash behind each bloom — two offset blobs so the colour
-/// bleeds unevenly past the outline like real paint.
+/// Formerly a coloured glow behind each bloom — it muddied the flowers on the
+/// grey ground and read as a weird aura, so it's gone. Kept as a no-op so the
+/// call sites don't need to change.
 private struct Wash: View {
-    @Environment(\.flowerPlain) private var plain
     var color: Color
     var diameter: CGFloat
-    var body: some View {
-        if plain { EmptyView() } else { glow }
-    }
-    private var glow: some View {
-        ZStack {
-            Circle().fill(color.opacity(0.26))
-                .frame(width: diameter, height: diameter)
-                .blur(radius: diameter * 0.13)
-            Circle().fill(color.opacity(0.18))
-                .frame(width: diameter * 0.72, height: diameter * 0.72)
-                .offset(x: diameter * 0.09, y: -diameter * 0.06)
-                .blur(radius: diameter * 0.10)
-        }
-    }
+    var body: some View { EmptyView() }
 }
 
 /// A textured floral disc (sunflower / daisy / aster centre) — a domed gradient
@@ -309,12 +296,28 @@ enum FlowerForm {
     case thistle(ThistleParams)
 }
 
+/// Loose seasons so a few blooms can feel "in season" without ever being locked
+/// away — everything stays pickable; season just earns a quiet ✦.
+enum Season: String {
+    case spring, summer, autumn, winter
+    static var current: Season {
+        switch Calendar.current.component(.month, from: .now) {
+        case 3, 4, 5:   return .spring
+        case 6, 7, 8:   return .summer
+        case 9, 10, 11: return .autumn
+        default:        return .winter
+        }
+    }
+}
+
 struct FlowerSpec: Identifiable {
     let id: String
     let name: String
     let meaning: String
     let form: FlowerForm
     var isGreenery: Bool = false
+    var season: Season? = nil
+    var inSeason: Bool { season == .some(Season.current) }
 }
 
 // MARK: - Renderers
@@ -604,6 +607,7 @@ struct PressedFlowerView: View {
     var body: some View {
         content
             .overlay(plain ? nil : AnyView(GrainOverlay().mask(content)))
+            .saturation(spec.isGreenery ? 1.0 : 1.16)   // let the blooms sing
             .frame(width: base, height: base)
             .scaleEffect(diameter / base)
             .frame(width: diameter, height: diameter)
@@ -621,15 +625,14 @@ struct PressedFlowerView: View {
                     .fill(LinearGradient(colors: [Bloom.stemGreen, Bloom.leafDeep],
                                          startPoint: .top, endPoint: .bottom))
                     .overlay(StalkShape().stroke(Palette.ink.opacity(0.5), lineWidth: 1))
-                    .frame(width: 9, height: base * 0.60)
-                    .position(x: base * 0.5, y: base * 0.70)
-                leaf(tilt: 32).position(x: base * 0.5 + 13, y: base * 0.70)
-                leaf(tilt: -32).position(x: base * 0.5 - 13, y: base * 0.78)
-                // Head sits atop the stalk with only a small lift, so the stem tucks
-                // in behind it instead of dangling below.
+                    .frame(width: 9, height: base * 0.52)
+                    .position(x: base * 0.5, y: base * 0.74)
+                leaf(tilt: 32).position(x: base * 0.5 + 13, y: base * 0.74)
+                leaf(tilt: -32).position(x: base * 0.5 - 13, y: base * 0.82)
+                // Head sits comfortably on the stalk with margin — never past the edge.
                 renderer
-                    .scaleEffect(0.64, anchor: .center)
-                    .offset(y: -base * 0.12)
+                    .scaleEffect(0.70, anchor: .center)
+                    .offset(y: -base * 0.10)
             }
             .frame(width: base, height: base)
         } else {
@@ -707,7 +710,8 @@ enum FlowerCatalog {
             petalCount: 24, petalLength: 84, petalWidth: 18, pointiness: 0.82,
             petal: Bloom.sunGold, petalBack: Bloom.sunGoldDeep,
             centerRadius: 36, center: Bloom.sunDisc, centerCore: Bloom.sunDiscDeep,
-            washColor: Bloom.sunGold, centerStyle: .disc(dots: 110), vein: true)))
+            washColor: Bloom.sunGold, centerStyle: .disc(dots: 110), vein: true)),
+        season: .summer)
 
     static let babysBreath = FlowerSpec(
         id: "babysbreath", name: "baby's breath",
@@ -749,7 +753,8 @@ enum FlowerCatalog {
             petalCount: 5, petalLength: 64, petalWidth: 44, pointiness: 0.05,
             petal: Bloom.blush, petalBack: Bloom.pinkDeep,
             centerRadius: 8, center: Bloom.cream, centerCore: Bloom.pinkDeep,
-            washColor: Bloom.pink, notch: true, hasStamens: true, stamen: Bloom.pinkDeep)))
+            washColor: Bloom.pink, notch: true, hasStamens: true, stamen: Bloom.pinkDeep)),
+        season: .spring)
 
     static let aster = FlowerSpec(
         id: "aster", name: "sky-blue aster",
@@ -758,7 +763,8 @@ enum FlowerCatalog {
             petalCount: 30, petalLength: 74, petalWidth: 9, pointiness: 0.72,
             petal: Bloom.skyBlue, petalBack: Bloom.skyDeep,
             centerRadius: 17, center: Bloom.yolk, centerCore: Bloom.yolkDeep,
-            washColor: Bloom.skyBlue, centerStyle: .disc(dots: 34))))
+            washColor: Bloom.skyBlue, centerStyle: .disc(dots: 34))),
+        season: .autumn)
 
     // ---- Approved additions ----
 
@@ -822,6 +828,46 @@ enum FlowerCatalog {
             floret: Bloom.trueBlue, floretBack: Bloom.trueDeep, stem: Bloom.stemGreen,
             washColor: Bloom.trueBlue, count: 16, floretScale: 1.35)))
 
+    // ---- Newer blooms ----
+
+    static let anemone = FlowerSpec(
+        id: "anemone", name: "anemone",
+        meaning: "waiting",
+        form: .radial(RadialParams(
+            petalCount: 8, petalLength: 72, petalWidth: 36, pointiness: 0.12,
+            petal: Bloom.white, petalBack: Bloom.paleBlue,
+            centerRadius: 20, center: Bloom.purpleDeep, centerCore: Bloom.sunDiscDeep,
+            washColor: Bloom.paleBlue, centerStyle: .disc(dots: 54))),
+        season: .spring)
+
+    static let crocus = FlowerSpec(
+        id: "crocus", name: "crocus",
+        meaning: "waking",
+        form: .radial(RadialParams(
+            petalCount: 6, petalLength: 70, petalWidth: 30, pointiness: 0.22,
+            twoLayers: false, petal: Bloom.lilac, petalBack: Bloom.purple,
+            centerRadius: 8, center: Bloom.sunGold, centerCore: Bloom.sunGoldDeep,
+            washColor: Bloom.lilac, hasStamens: true, stamen: Bloom.sunGoldDeep)),
+        season: .spring)
+
+    static let snowdrop = FlowerSpec(
+        id: "snowdrop", name: "snowdrop",
+        meaning: "hoping",
+        form: .spike(SpikeParams(
+            floret: Bloom.white, floretBack: Bloom.whiteEdge, stem: Bloom.stemGreen,
+            washColor: Bloom.paleBlue, count: 7, floretScale: 1.5, droop: true)),
+        season: .winter)
+
+    static let clematis = FlowerSpec(
+        id: "clematis", name: "clematis",
+        meaning: "unfolding",
+        form: .radial(RadialParams(
+            petalCount: 6, petalLength: 86, petalWidth: 34, pointiness: 0.5,
+            twoLayers: false, petal: Bloom.purple, petalBack: Bloom.purpleDeep,
+            centerRadius: 12, center: Bloom.cream, centerCore: Bloom.sunGoldDeep,
+            washColor: Bloom.purple, centerStyle: .disc(dots: 24), vein: true)),
+        season: .summer)
+
     // ---- Greenery / fillers ----
 
     static let eucalyptus = FlowerSpec(
@@ -850,7 +896,8 @@ enum FlowerCatalog {
 
     static let blooms: [FlowerSpec] = [
         sunflower, babysBreath, daisy, lily, lavender, cherryBlossom, aster,
-        forgetMeNot, hydrangea, iris, wisteria, bluebell, statice, whiteRose, delphinium
+        forgetMeNot, hydrangea, iris, wisteria, bluebell, statice, whiteRose, delphinium,
+        anemone, crocus, snowdrop, clematis
     ]
     static let greenery: [FlowerSpec] = [eucalyptus, dustyMiller, thistle]
     static let all: [FlowerSpec] = blooms + greenery

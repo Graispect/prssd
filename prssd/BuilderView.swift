@@ -11,6 +11,8 @@ import SwiftUI
 struct BuilderView: View {
     @State private var picked: [FlowerSpec] = []
     @State private var includeGreens = true
+    @State private var wrapID = Wraps.sheer.id
+    @State private var ribbonID = Ribbons.lilac.id
     @State private var goToCard = false
 
     private let grid = [GridItem(.adaptive(minimum: 84), spacing: 10)]
@@ -31,7 +33,7 @@ struct BuilderView: View {
         .flatNav("build a bouquet")
         .safeAreaInset(edge: .bottom) { continueBar }
         .navigationDestination(isPresented: $goToCard) {
-            CardView(blooms: picked, greens: includeGreens)
+            CardView(blooms: picked, greens: includeGreens, wrapID: wrapID, ribbonID: ribbonID)
         }
     }
 
@@ -39,11 +41,14 @@ struct BuilderView: View {
 
     private var preview: some View {
         VStack(spacing: 6) {
-            PosyView(blooms: picked, greens: includeGreens)
+            PosyView(blooms: picked, greens: includeGreens,
+                     wrap: Wraps.byID(wrapID), ribbon: Ribbons.byID(ribbonID))
                 .frame(maxWidth: 420, minHeight: 300, maxHeight: 300)
                 .padding(.top, 8)
                 .animation(.spring(response: 0.4, dampingFraction: 0.75), value: picked.count)
                 .animation(.easeInOut(duration: 0.25), value: includeGreens)
+                .animation(.easeInOut(duration: 0.25), value: wrapID)
+                .animation(.easeInOut(duration: 0.25), value: ribbonID)
 
             HStack(spacing: 10) {
                 if picked.isEmpty {
@@ -56,7 +61,7 @@ struct BuilderView: View {
                         .foregroundStyle(picked.count > PosyLayout.maxBlooms ? Color.red : Palette.textSoft)
                 }
 
-                Button { includeGreens.toggle() } label: {
+                Button { Haptics.toggle(); includeGreens.toggle() } label: {
                     Text(includeGreens ? "greens: on" : "greens: off")
                         .vt(18)
                         .foregroundStyle(includeGreens ? Palette.buttonText : Palette.text)
@@ -64,8 +69,53 @@ struct BuilderView: View {
                         .background(Capsule().fill(includeGreens ? Palette.button : Palette.card))
                 }
             }
+
+            styleBar
         }
         .padding(.bottom, 8)
+    }
+
+    // MARK: wrap + ribbon pickers
+
+    private var styleBar: some View {
+        VStack(spacing: 7) {
+            swatchRow("wrap",
+                      Wraps.all.map { (id: $0.id, color: $0.top, empty: !$0.hasPaper) },
+                      selected: wrapID) { wrapID = $0 }
+            swatchRow("ribbon",
+                      Ribbons.all.map { (id: $0.id, color: $0.band, empty: !$0.visible) },
+                      selected: ribbonID) { ribbonID = $0 }
+        }
+        .padding(.horizontal, 8)
+    }
+
+    private func swatchRow(_ label: String,
+                           _ swatches: [(id: String, color: Color, empty: Bool)],
+                           selected: String,
+                           pick: @escaping (String) -> Void) -> some View {
+        HStack(spacing: 10) {
+            Text(label).vt(16).foregroundStyle(Palette.textSoft)
+                .frame(width: 58, alignment: .leading)
+            ForEach(swatches, id: \.id) { s in
+                Button { Haptics.toggle(); pick(s.id) } label: {
+                    Circle()
+                        .fill(s.empty ? Palette.card : s.color)
+                        .frame(width: 26, height: 26)
+                        .overlay {
+                            if s.empty {
+                                Image(systemName: "line.diagonal")
+                                    .font(.system(size: 18, weight: .light))
+                                    .foregroundStyle(Palette.textSoft)
+                            }
+                        }
+                        .overlay(Circle().stroke(Palette.ink.opacity(0.18), lineWidth: 0.6))
+                        .overlay(Circle().stroke(Palette.text, lineWidth: selected == s.id ? 3 : 0)
+                            .padding(-3))
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+        }
     }
 
     // MARK: picker
@@ -111,6 +161,16 @@ struct BuilderView: View {
                     .offset(x: 5, y: -5)
             }
         }
+        .overlay(alignment: .topLeading) {
+            if spec.inSeason {
+                Text("✦ in season")
+                    .vt(12)
+                    .foregroundStyle(Palette.buttonText)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(Capsule().fill(Palette.button))
+                    .offset(x: 6, y: 6)
+            }
+        }
     }
 
     // MARK: continue bar
@@ -118,7 +178,7 @@ struct BuilderView: View {
     private var continueBar: some View {
         HStack(spacing: 12) {
             if !picked.isEmpty {
-                Button { picked.removeLast() } label: {
+                Button { Haptics.remove(); picked.removeLast() } label: {
                     Image(systemName: "arrow.uturn.backward")
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(Palette.text)
@@ -126,7 +186,7 @@ struct BuilderView: View {
                         .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card))
                 }
             }
-            Button { goToCard = true } label: {
+            Button { Haptics.tie(); goToCard = true } label: {
                 Text(canContinue ? "tie it & write the card" : "pick \(max(0, PosyLayout.minBlooms - picked.count)) more")
                     .vt(26)
                     .foregroundStyle(canContinue ? Palette.buttonText : Palette.textSoft)
@@ -143,7 +203,8 @@ struct BuilderView: View {
     }
 
     private func add(_ spec: FlowerSpec) {
-        guard picked.count < PosyLayout.maxBlooms else { return }
+        guard picked.count < PosyLayout.maxBlooms else { Haptics.remove(); return }
+        Haptics.addBloom()
         picked.append(spec)
     }
 }

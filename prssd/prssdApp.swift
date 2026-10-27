@@ -19,7 +19,7 @@ enum FontRegistry {
 
 @main
 struct prssdApp: App {
-    init() { FontRegistry.register() }
+    init() { FontRegistry.register(); Haptics.warmUp() }
 
     var body: some Scene {
         WindowGroup {

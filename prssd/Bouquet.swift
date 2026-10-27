@@ -16,27 +16,25 @@ private func wobble(_ i: Int, _ salt: CGFloat) -> CGFloat {
 }
 
 enum PosyLayout {
-    /// Bloom slots in fill order (unit coords) — a tight overlapping dome so the
-    /// blooms read as one gathered mass, not scattered dots.
+    /// Bloom slots in fill order (unit coords) — an open, rounded dome. Blooms
+    /// touch and overlap a little, but each one reads as its own flower rather
+    /// than crumpling into a single mass.
     static let bloomSlots: [CGPoint] = [
-        CGPoint(x: 0.50, y: 0.42),
-        CGPoint(x: 0.37, y: 0.37),
-        CGPoint(x: 0.63, y: 0.37),
-        CGPoint(x: 0.34, y: 0.49),
-        CGPoint(x: 0.66, y: 0.49),
-        CGPoint(x: 0.50, y: 0.30),
-        CGPoint(x: 0.50, y: 0.53),
-        CGPoint(x: 0.26, y: 0.43),
-        CGPoint(x: 0.74, y: 0.43),
+        CGPoint(x: 0.50, y: 0.40),   // center
+        CGPoint(x: 0.31, y: 0.37),   // upper-left
+        CGPoint(x: 0.69, y: 0.37),   // upper-right
+        CGPoint(x: 0.39, y: 0.55),   // lower-left
+        CGPoint(x: 0.61, y: 0.55),   // lower-right
+        CGPoint(x: 0.50, y: 0.23),   // crown
+        CGPoint(x: 0.20, y: 0.49),   // far left
+        CGPoint(x: 0.80, y: 0.49),   // far right
+        CGPoint(x: 0.50, y: 0.60),   // bottom
     ]
 
-    /// Greenery fans wide behind the blooms, framing them.
-    static let greenerySlots: [(pos: CGPoint, angle: Double, scale: CGFloat)] = [
-        (CGPoint(x: 0.10, y: 0.44), -42, 1.15),
-        (CGPoint(x: 0.90, y: 0.44),  42, 1.15),
-        (CGPoint(x: 0.24, y: 0.22), -22, 1.00),
-        (CGPoint(x: 0.76, y: 0.22),  22, 1.00),
-        (CGPoint(x: 0.50, y: 0.15),   0, 1.05),
+    /// Greenery rises from the tie and fans out behind the blooms, so every stem
+    /// gathers at the same point — a bunch held in one hand, not scattered sprigs.
+    static let greeneryFan: [(angle: Double, scale: CGFloat)] = [
+        (-44, 1.30), (44, 1.30), (-20, 1.16), (20, 1.16), (0, 1.18),
     ]
 
     static let tie = CGPoint(x: 0.5, y: 0.92)
@@ -51,6 +49,14 @@ struct PosyView: View {
     /// Whether to fan greenery behind the blooms.
     var greens: Bool = true
     var showWrap: Bool = true
+    /// How the posy is dressed. Defaults match the original look.
+    var wrap: WrapStyle = Wraps.sheer
+    var ribbon: RibbonStyle = Ribbons.lilac
+    /// 0 = nothing, 1 = fully bloomed. Drives the staggered unfold when a
+    /// bouquet is opened. Defaults to 1 so the builder and widgets are unaffected.
+    var bloomProgress: Double = 1
+    /// 0 = fresh, 1 = pressed flat under glass. The keepsake moment.
+    var pressProgress: Double = 0
 
     /// Greenery to fan behind, when enabled.
     private var greenery: [FlowerSpec] {
@@ -64,13 +70,41 @@ struct PosyView: View {
             let h = geo.size.height
             ZStack {
                 greeneryLayer(w: w, h: h)   // fanned behind
+                    .opacity(baseEntrance).offset(y: (1 - baseEntrance) * 10)
                 stems(w: w, h: h)           // gathered stalks
-                if showWrap { wrap(w: w, h: h) }   // paper covers stem bottoms
-                if showWrap { ribbon(w: w, h: h) }
+                    .opacity(baseEntrance)
+                if showWrap && wrap.hasPaper {   // paper covers stem bottoms
+                    wrapCone(w: w, h: h).opacity(baseEntrance)
+                }
+                if showWrap && ribbon.visible {
+                    ribbonTie(w: w, h: h).opacity(baseEntrance)
+                }
                 bloomLayer(w: w, h: h)      // tight cluster in front
             }
+            // Pressed & preserved: settles a touch and dries slightly, but keeps
+            // its colour — a kept flower, not a drained one.
+            .scaleEffect(1 - 0.05 * pressProgress, anchor: .center)
+            .saturation(1 - 0.18 * pressProgress)
+            .opacity(1 - 0.05 * pressProgress)
         }
     }
+
+    /// Stems, greenery and wrap arrive first (first third of the unfold).
+    private var baseEntrance: Double {
+        guard bloomProgress < 1 else { return 1 }
+        return min(bloomProgress / 0.35, 1)
+    }
+
+    /// Per-bloom eased progress so blooms pop in one after another.
+    private func bloomEntrance(_ idx: Int) -> Double {
+        guard bloomProgress < 1 else { return 1 }
+        let count = max(placed.count, 1)
+        let stagger = 0.5 / Double(count)        // last bloom starts halfway through
+        let local = (bloomProgress - 0.3 - Double(idx) * stagger) / 0.5
+        let c = min(max(local, 0), 1)
+        return 1 - pow(1 - c, 3)                  // easeOutCubic
+    }
+
 
     private var placed: [FlowerSpec] { Array(blooms.prefix(PosyLayout.maxBlooms)) }
 
@@ -95,29 +129,37 @@ struct PosyView: View {
     }
 
     private func greeneryLayer(w: CGFloat, h: CGFloat) -> some View {
-        ForEach(Array(greenery.enumerated()), id: \.offset) { idx, g in
-            let slot = PosyLayout.greenerySlots[idx % PosyLayout.greenerySlots.count]
-            PressedFlowerView(spec: g, diameter: w * 0.42 * slot.scale)
+        // All sprigs pivot from their own stem base (0.5, 0.9 of the frame) sitting
+        // at one gather point just above the tie, fanning out at their angles.
+        let gx = w * 0.5
+        let gy = h * 0.78
+        return ForEach(Array(greenery.enumerated()), id: \.offset) { idx, g in
+            let fan = PosyLayout.greeneryFan[idx % PosyLayout.greeneryFan.count]
+            let d = w * 0.42 * fan.scale
+            PressedFlowerView(spec: g, diameter: d)
                 .environment(\.flowerInBouquet, true)
-                .rotationEffect(.degrees(slot.angle))
-                .position(point(slot.pos, w, h))
+                .rotationEffect(.degrees(fan.angle), anchor: UnitPoint(x: 0.5, y: 0.9))
+                .position(x: gx, y: gy - 0.4 * d)
         }
     }
 
     private func bloomLayer(w: CGFloat, h: CGFloat) -> some View {
         ForEach(Array(placed.enumerated()), id: \.offset) { idx, spec in
-            // Bigger blooms that overlap into a full mass.
-            let size: CGFloat = w * 0.42 * (0.86 + wobble(idx, 1) * 0.24)
+            // Blooms sized to touch and overlap gently, not pile up.
+            let size: CGFloat = w * 0.37 * (0.88 + wobble(idx, 1) * 0.20)
             let tilt: Double = (wobble(idx, 5) - 0.5) * 20
+            let e = bloomEntrance(idx)
             PressedFlowerView(spec: spec, diameter: size)
                 .environment(\.flowerInBouquet, true)
                 .rotationEffect(.degrees(tilt))
+                .scaleEffect(0.3 + 0.7 * e)
+                .opacity(e)
                 .position(point(PosyLayout.bloomSlots[idx], w, h))
         }
     }
 
     /// A cone of wrapping paper around the gathered stems.
-    private func wrap(w: CGFloat, h: CGFloat) -> some View {
+    private func wrapCone(w: CGFloat, h: CGFloat) -> some View {
         ZStack {
             // A faint sheet of wrapping paper, low and see-through, so the gathered
             // green stems read through it instead of the paper stealing the show.
@@ -128,7 +170,7 @@ struct PosyView: View {
                 path.addLine(to: CGPoint(x: w * 0.43, y: h * 0.97))
                 path.closeSubpath()
             }
-            .fill(LinearGradient(colors: [Bloom.paleBlue.opacity(0.30), Bloom.skyBlue.opacity(0.18)],
+            .fill(LinearGradient(colors: [wrap.top.opacity(0.30), wrap.bottom.opacity(0.18)],
                                  startPoint: .top, endPoint: .bottom))
             // Paper fold lines.
             Path { path in
@@ -141,15 +183,15 @@ struct PosyView: View {
         }
     }
 
-    private func ribbon(w: CGFloat, h: CGFloat) -> some View {
+    private func ribbonTie(w: CGFloat, h: CGFloat) -> some View {
         let y = h * 0.73
         return ZStack {
             Capsule()
-                .fill(Bloom.lilac.opacity(0.7))
+                .fill(ribbon.band.opacity(0.75))
                 .frame(width: w * 0.26, height: 12)
                 .overlay(Capsule().stroke(Palette.ink.opacity(0.14), lineWidth: 0.6))
             // Little knot.
-            Circle().fill(Bloom.purple.opacity(0.7)).frame(width: 10, height: 10)
+            Circle().fill(ribbon.knot.opacity(0.8)).frame(width: 10, height: 10)
         }
         .rotationEffect(.degrees(-6))
         .position(x: w * 0.5, y: y)

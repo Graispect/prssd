@@ -69,11 +69,21 @@ extension Font {
     static func vt(_ size: CGFloat) -> Font { .custom("VT323-Regular", size: size) }
 }
 
-extension View {
-    /// VT323, emphasised bold, lowercased.
-    func vt(_ size: CGFloat) -> some View {
-        self.font(.custom("VT323-Regular", size: size))
+/// The house type. VT323 renders chunky, and on a phone the whole UI read too
+/// big — so text scales down on compact (iPhone) width and stays full on iPad.
+private struct VTText: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var hClass
+    let size: CGFloat
+    func body(content: Content) -> some View {
+        let scale: CGFloat = hClass == .compact ? 0.84 : 1.0
+        content
+            .font(.custom("VT323-Regular", size: size * scale))
             .fontWeight(.bold)
             .textCase(.lowercase)
     }
+}
+
+extension View {
+    /// VT323, emphasised bold, lowercased — auto-scaled down on iPhone.
+    func vt(_ size: CGFloat) -> some View { modifier(VTText(size: size)) }
 }

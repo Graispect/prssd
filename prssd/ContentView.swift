@@ -50,9 +50,9 @@ struct ContentView: View {
 
     private var header: some View {
         VStack(spacing: 6) {
-            Text("prssd").vt(64).foregroundStyle(Palette.text)
+            Text("prssd").vt(52).foregroundStyle(Palette.text)
             Text("a pressed bouquet, and a letter back")
-                .vt(20).foregroundStyle(Palette.textSoft)
+                .vt(18).foregroundStyle(Palette.textSoft)
                 .multilineTextAlignment(.center)
         }
         .padding(.top, 10)
@@ -74,10 +74,10 @@ struct ContentView: View {
 
     private func bigButton(_ text: String, filled: Bool) -> some View {
         Text(text)
-            .vt(30)
+            .vt(26)
             .foregroundStyle(filled ? Palette.buttonText : Palette.text)
             .frame(maxWidth: .infinity)
-            .frame(height: filled ? 60 : 52)
+            .frame(height: filled ? 56 : 50)
             .background(RoundedRectangle(cornerRadius: 16).fill(filled ? Palette.button : Palette.card))
     }
 
@@ -104,8 +104,13 @@ struct ContentView: View {
             if entry.isLetter {
                 Text("✉").font(.system(size: 54)).foregroundStyle(Palette.text).frame(height: 120)
             } else {
+                // The bouquet's greenery fans ~14% past its own frame, so scale it in
+                // and clip to the card — a tidy thumbnail, never spilling the square.
                 PosyView(blooms: entry.posy.bloomSpecs, greens: entry.posy.greens, showWrap: false)
                     .frame(height: 120)
+                    .scaleEffect(0.76)
+                    .frame(height: 120)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             Text(entry.received ? "from \(entry.posy.from)" : "to \(entry.posy.to)")
                 .vt(16).foregroundStyle(Palette.text).lineLimit(1)

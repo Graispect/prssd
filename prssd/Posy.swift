@@ -9,6 +9,7 @@
 //
 
 import Foundation
+import SwiftUI
 
 struct Posy: Codable, Equatable, Hashable {
     var blooms: [String]        // flower ids, in arrangement order
@@ -16,14 +17,37 @@ struct Posy: Codable, Equatable, Hashable {
     var body: String
     var from: String
     var greens: Bool            // greenery included in the arrangement?
+    var wrap: String?           // wrap style id; nil = default (older links)
+    var ribbon: String?         // ribbon style id; nil = default (older links)
+    var seal: String?           // a single bloom pressed onto a letter (the keepsake)
+    var paper: String?          // card paper colour id; nil = default
+    var ink: String?            // card ink colour id; nil = default
 
-    init(blooms: [String], to: String, body: String, from: String, greens: Bool = true) {
+    init(blooms: [String], to: String, body: String, from: String,
+         greens: Bool = true, wrap: String? = nil, ribbon: String? = nil,
+         seal: String? = nil, paper: String? = nil, ink: String? = nil) {
         self.blooms = blooms
         self.to = to
         self.body = body
         self.from = from
         self.greens = greens
+        self.wrap = wrap
+        self.ribbon = ribbon
+        self.seal = seal
+        self.paper = paper
+        self.ink = ink
     }
+
+    /// Resolved styles (fall back to the originals for links without them).
+    var wrapStyle: WrapStyle { Wraps.byID(wrap) }
+    var ribbonStyle: RibbonStyle { Ribbons.byID(ribbon) }
+
+    /// The pressed bloom kept on a letter, if any.
+    var sealSpec: FlowerSpec? { seal.flatMap { FlowerCatalog.byID($0) } }
+
+    /// Card colours (fall back to cream paper + dark ink for older links).
+    var paperColor: Color { Papers.byID(paper).fill }
+    var inkColor: Color { Inks.byID(ink).color }
 }
 
 extension Posy {

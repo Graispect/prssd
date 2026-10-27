@@ -6,7 +6,9 @@
 import SwiftUI
 
 struct FlowerGalleryView: View {
-    private let cols = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
+    // Adaptive so phones get 2–3 and iPads fill the width with many — never two
+    // giant cards with a tiny flower stranded inside.
+    private let cols = [GridItem(.adaptive(minimum: 150, maximum: 200), spacing: 12)]
 
     var body: some View {
         ZStack {
@@ -43,24 +45,24 @@ struct FlowerGalleryView: View {
 private struct FlowerCard: View {
     let spec: FlowerSpec
     var body: some View {
-        VStack(spacing: 10) {
-            PressedFlowerView(spec: spec, diameter: 130, sways: true, showStem: true)
-                .frame(height: 140)
-            VStack(spacing: 3) {
+        VStack(spacing: 6) {
+            PressedFlowerView(spec: spec, diameter: 116, sways: true, showStem: true)
+                .frame(width: 116, height: 120)
+            VStack(spacing: 2) {
                 Text(spec.name)
-                    .vt(24)
+                    .vt(19)
                     .foregroundStyle(Palette.text)
                     .multilineTextAlignment(.center)
                 Text(spec.meaning)
-                    .vt(16)
+                    .vt(14)
                     .foregroundStyle(Palette.textSoft)
                     .multilineTextAlignment(.center)
-                    .lineLimit(3)
+                    .lineLimit(2)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 18)
-        .padding(.horizontal, 10)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.card))
+        .padding(.vertical, 12)
+        .padding(.horizontal, 8)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.card))
     }
 }
