@@ -36,6 +36,7 @@ struct ReceiveView: View {
                             .frame(maxWidth: 420, minHeight: 230, maxHeight: 230)
                     }
                     EnvelopeReveal(paper: posy.paperColor, seal: cardSeal,
+                                   seed: sealSeed,
                                    startRevealed: garden.contains(posy)) { card }
                     actions
                 }
@@ -68,6 +69,14 @@ struct ReceiveView: View {
     /// The pressed bloom to tuck on the note: the bouquet's own first bloom, or
     /// for a letter, the keepsake the sender pressed back.
     private var cardSeal: FlowerSpec? { isLetter ? posy.sealSpec : posy.bloomSpecs.first }
+
+    /// A stable per-bouquet seed (djb2 over its text) so the wax swirl winds the
+    /// same way every time this exact link is opened, but differs between links.
+    private var sealSeed: Int {
+        var h = 5381
+        for b in (posy.from + posy.to + posy.blooms.joined()).utf8 { h = (h &* 33) &+ Int(b) }
+        return abs(h)
+    }
 
     private var card: some View {
         Stationery(seal: cardSeal, paper: posy.paperColor) {

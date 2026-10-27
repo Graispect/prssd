@@ -8,18 +8,25 @@
 
 import SwiftUI
 
+// A deep, rich sealing wax — deep royal blue with a darker core.
+private let waxLit  = Color(red: 0.16, green: 0.23, blue: 0.60)
+private let waxCore = Color(red: 0.07, green: 0.11, blue: 0.38)
+
 /// An Archimedean spiral, pressed into the wax seal like a signet swirl.
+/// Winds either way so no two seals have to curl the same side.
 private struct SpiralShape: Shape {
     var turns: Double = 2.6
+    var clockwise: Bool = true
     func path(in rect: CGRect) -> Path {
         var p = Path()
         let c = CGPoint(x: rect.midX, y: rect.midY)
         let maxR = min(rect.width, rect.height) / 2
         let steps = 140
+        let dir: Double = clockwise ? 1 : -1
         let maxTheta = turns * 2 * .pi
         for i in 0...steps {
             let t = Double(i) / Double(steps)
-            let theta = t * maxTheta
+            let theta = t * maxTheta * dir
             let r = maxR * CGFloat(t)
             let pt = CGPoint(x: c.x + r * CGFloat(cos(theta)),
                              y: c.y + r * CGFloat(sin(theta)))
@@ -44,6 +51,8 @@ private struct FlapShape: Shape {
 struct EnvelopeReveal<Card: View>: View {
     var paper: Color
     var seal: FlowerSpec?
+    /// Varies the swirl per bouquet: which way it winds and its resting angle.
+    var seed: Int = 0
     var startRevealed: Bool = false
     @ViewBuilder var card: () -> Card
 
@@ -109,29 +118,33 @@ struct EnvelopeReveal<Card: View>: View {
         .frame(height: 164)
     }
 
+    private var clockwise: Bool { seed % 2 == 0 }
+    private var swirlAngle: Double { Double(seed % 12) / 12 * 360 }
+
     /// A domed wax seal with a swirl pressed into it.
     private var sealBadge: some View {
         ZStack {
             // The wax blob: a lit dome with a soft rim.
             Circle()
-                .fill(RadialGradient(colors: [Palette.button,
-                                              Palette.button.opacity(0.80)],
+                .fill(RadialGradient(colors: [waxLit, waxCore],
                                      center: .init(x: 0.38, y: 0.32),
-                                     startRadius: 0, endRadius: 24))
-                .overlay(Circle().stroke(Palette.ink.opacity(0.18), lineWidth: 1))
+                                     startRadius: 0, endRadius: 26))
+                .overlay(Circle().stroke(.black.opacity(0.22), lineWidth: 1))
                 .frame(width: 46, height: 46)
-                .shadow(color: Palette.ink.opacity(0.25), radius: 3, x: 0, y: 2)
+                .shadow(color: .black.opacity(0.3), radius: 3, x: 0, y: 2)
             // The swirl, pressed in — a darker debossed line under a faint
             // light edge, so it reads as stamped into the wax.
-            SpiralShape()
-                .stroke(Palette.ink.opacity(0.28),
-                        style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                .frame(width: 30, height: 30)
-                .offset(x: 0.5, y: 0.5)
-            SpiralShape()
-                .stroke(Palette.buttonText.opacity(0.85),
-                        style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                .frame(width: 30, height: 30)
+            ZStack {
+                SpiralShape(clockwise: clockwise)
+                    .stroke(.black.opacity(0.35),
+                            style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .offset(x: 0.5, y: 0.5)
+                SpiralShape(clockwise: clockwise)
+                    .stroke(.white.opacity(0.7),
+                            style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            }
+            .frame(width: 30, height: 30)
+            .rotationEffect(.degrees(swirlAngle))
         }
     }
 }
