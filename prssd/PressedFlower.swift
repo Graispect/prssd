@@ -79,7 +79,36 @@ struct PetalShape: Shape {
     }
 }
 
-/// A single petal, shaded base→tip with a soft central vein.
+/// A real petal's veins: a central midrib with side veins branching off it,
+/// thinning as they reach toward the tip — the botanical-illustration signature.
+private struct VeinShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let cx = rect.midX
+        let topY = rect.minY + rect.height * 0.16
+        let baseY = rect.maxY - rect.height * 0.08
+        // Midrib up the centre.
+        p.move(to: CGPoint(x: cx, y: baseY))
+        p.addLine(to: CGPoint(x: cx, y: topY))
+        // Side veins fanning off it, shorter and shallower toward the tip.
+        let branches = 3
+        for i in 0..<branches {
+            let t = CGFloat(i + 1) / CGFloat(branches + 1)
+            let y = baseY - (baseY - topY) * t
+            let reach = rect.width * (0.34 - 0.14 * t)
+            let rise = rect.height * (0.12 - 0.03 * t)
+            p.move(to: CGPoint(x: cx, y: y))
+            p.addQuadCurve(to: CGPoint(x: cx - reach, y: y - rise),
+                           control: CGPoint(x: cx - reach * 0.5, y: y - rise * 0.2))
+            p.move(to: CGPoint(x: cx, y: y))
+            p.addQuadCurve(to: CGPoint(x: cx + reach, y: y - rise),
+                           control: CGPoint(x: cx + reach * 0.5, y: y - rise * 0.2))
+        }
+        return p
+    }
+}
+
+/// A single petal, shaded base→tip with soft radiating veins.
 private struct Petal: View {
     var length: CGFloat
     var width: CGFloat
@@ -93,7 +122,13 @@ private struct Petal: View {
     var body: some View {
         let shape = PetalShape(pointiness: pointiness, notch: notch, seed: seed)
         shape
-            .fill(LinearGradient(colors: [base, tip], startPoint: .bottom, endPoint: .top))
+            // Deeper at the base, bright toward the tip — a fuller falloff.
+            .fill(LinearGradient(
+                stops: [.init(color: base, location: 0.0),
+                        .init(color: base, location: 0.12),
+                        .init(color: tip,  location: 0.78),
+                        .init(color: tip,  location: 1.0)],
+                startPoint: .bottom, endPoint: .top))
             // Watercolour pooling: the darker tone bleeds inward from the edges.
             .overlay(
                 shape.stroke(base, lineWidth: width * 0.22)
@@ -101,16 +136,60 @@ private struct Petal: View {
                     .clipShape(shape)
                     .opacity(0.65)
             )
+            // A soft sheen down the centre fold so the petal curves to the light.
+            .overlay(
+                Capsule()
+                    .fill(LinearGradient(colors: [.clear, .white.opacity(0.5), .clear],
+                                         startPoint: .bottom, endPoint: .top))
+                    .frame(width: width * 0.34)
+                    .blur(radius: width * 0.14)
+                    .padding(.vertical, length * 0.12)
+                    .blendMode(.softLight)
+                    .clipShape(shape)
+            )
+            // A faint shadow tucked at the base, where petals overlap behind.
+            .overlay(
+                shape.fill(LinearGradient(colors: [Palette.ink.opacity(0.18), .clear],
+                                          startPoint: .bottom, endPoint: .center))
+                    .blendMode(.multiply)
+                    .clipShape(shape)
+            )
             // Loose ink outline (the digibouquet signature).
             .overlay(shape.stroke(Palette.ink.opacity(0.7), lineWidth: 1.1))
             .overlay {
                 if vein {
-                    Capsule().fill(Palette.ink.opacity(0.20))
-                        .frame(width: 1.4)
-                        .padding(.vertical, length * 0.18)
+                    VeinShape()
+                        .stroke(Palette.ink.opacity(0.16),
+                                style: StrokeStyle(lineWidth: 0.8, lineCap: .round))
+                        .clipShape(shape)
                 }
             }
             .frame(width: width, height: length)
+    }
+}
+
+/// A leaf's feathered veins: a midrib down the long axis with side veins angling
+/// off it toward the edges.
+private struct LeafVeins: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let midY = rect.midY
+        let x0 = rect.minX + rect.width * 0.08
+        let x1 = rect.maxX - rect.width * 0.08
+        p.move(to: CGPoint(x: x0, y: midY))
+        p.addLine(to: CGPoint(x: x1, y: midY))
+        let n = 3
+        for i in 0..<n {
+            let t = CGFloat(i + 1) / CGFloat(n + 1)
+            let x = x0 + (x1 - x0) * t
+            let reach = rect.height * 0.32
+            let lean = rect.width * 0.08
+            p.move(to: CGPoint(x: x, y: midY))
+            p.addLine(to: CGPoint(x: x + lean, y: midY - reach))
+            p.move(to: CGPoint(x: x, y: midY))
+            p.addLine(to: CGPoint(x: x + lean, y: midY + reach))
+        }
+        return p
     }
 }
 
@@ -169,15 +248,29 @@ private struct DiscCenter: View {
     var body: some View {
         ZStack {
             Circle().fill(RadialGradient(colors: [rim, core],
-                                         center: .init(x: 0.42, y: 0.4),
+                                         center: .init(x: 0.40, y: 0.36),
                                          startRadius: 0, endRadius: radius))
+            // Florets packed in a phyllotaxis spiral — a touch bigger and darker
+            // toward the rim, the way a real seed head fills out from the middle.
             ForEach(0..<dots, id: \.self) { i in
                 let a = Double(i) * 2.399963
-                let r = sqrt(CGFloat(i) / CGFloat(dots)) * radius * 0.92
-                Circle().fill(dot.opacity(0.65))
-                    .frame(width: radius * 0.10, height: radius * 0.10)
+                let rr = sqrt(CGFloat(i) / CGFloat(dots))
+                let r = rr * radius * 0.92
+                let d = radius * (0.07 + rr * 0.07)
+                Circle().fill(dot.opacity(0.5 + Double(rr) * 0.28))
+                    .frame(width: d, height: d)
                     .offset(x: CGFloat(cos(a)) * r, y: CGFloat(sin(a)) * r)
             }
+            // Rim shadow domes the disc so it sits raised, not flat.
+            Circle().stroke(core.opacity(0.5), lineWidth: radius * 0.2)
+                .blur(radius: radius * 0.16)
+                .clipShape(Circle())
+            // Soft top-left highlight — the light coming from the same corner as
+            // the petal sheen.
+            Circle().fill(RadialGradient(colors: [.white.opacity(0.32), .clear],
+                                         center: .init(x: 0.36, y: 0.30),
+                                         startRadius: 0, endRadius: radius * 0.75))
+                .blendMode(.softLight)
         }
         .frame(width: radius * 2, height: radius * 2)
     }
@@ -345,10 +438,15 @@ private struct RadialFlowerView: View {
     private func layer(count: Int, length: CGFloat, width: CGFloat,
                        angleOffset: Double, dim: Double) -> some View {
         ForEach(0..<count, id: \.self) { i in
+            // Each petal catches the light a little differently, so the bloom
+            // reads as many hand-tinted petals rather than one flat colour.
+            let tone = frac(i, angleOffset + 4)
             Petal(length: length, width: width,
                   base: p.petalBack.opacity(dim), tip: p.petal.opacity(dim),
                   pointiness: p.pointiness, notch: p.notch, vein: p.vein,
                   seed: CGFloat(i) * 12.9 + angleOffset + 1)
+                .brightness((tone - 0.5) * 0.06)
+                .saturation(0.92 + tone * 0.16)
                 .offset(y: -(length / 2) - p.centerRadius * 0.2)
                 .rotationEffect(.degrees(Double(i) / Double(count) * 360 + angleOffset))
         }
@@ -611,6 +709,9 @@ struct PressedFlowerView: View {
             .frame(width: base, height: base)
             .scaleEffect(diameter / base)
             .frame(width: diameter, height: diameter)
+            // A soft cast shadow lifts each bloom and gives depth where they overlap.
+            .shadow(color: Palette.ink.opacity(plain ? 0 : 0.22),
+                    radius: diameter * 0.028, x: 0, y: diameter * 0.022)
             .rotationEffect(.degrees(sways ? (sway ? 1.4 : -1.4) : 0), anchor: .bottom)
             .animation(sways ? .easeInOut(duration: 3).repeatForever(autoreverses: true) : nil, value: sway)
             .onAppear { if sways { sway = true } }
@@ -622,10 +723,14 @@ struct PressedFlowerView: View {
                 // Tapered stalk that reaches UP behind the bloom so the head always
                 // sits ON the stem — no floating gap. Top ends ~0.40, base at ~1.0.
                 StalkShape()
-                    .fill(LinearGradient(colors: [Bloom.stemGreen, Bloom.leafDeep],
-                                         startPoint: .top, endPoint: .bottom))
-                    .overlay(StalkShape().stroke(Palette.ink.opacity(0.5), lineWidth: 1))
-                    .frame(width: 9, height: base * 0.52)
+                    // Across the width: dark edge → lit centre → dark edge, so the
+                    // stalk reads like a round stem, not a flat strip.
+                    .fill(LinearGradient(
+                        colors: [Bloom.leafDeep, Bloom.stemGreen, Bloom.leafGreen,
+                                 Bloom.stemGreen, Bloom.leafDeep],
+                        startPoint: .leading, endPoint: .trailing))
+                    .overlay(StalkShape().stroke(Palette.ink.opacity(0.4), lineWidth: 1))
+                    .frame(width: 10, height: base * 0.52)
                     .position(x: base * 0.5, y: base * 0.74)
                 leaf(tilt: 32).position(x: base * 0.5 + 13, y: base * 0.74)
                 leaf(tilt: -32).position(x: base * 0.5 - 13, y: base * 0.82)
@@ -647,7 +752,9 @@ struct PressedFlowerView: View {
                 .fill(LinearGradient(colors: [Bloom.leafGreen, Bloom.leafDeep],
                                      startPoint: .top, endPoint: .bottom))
                 .overlay(Ellipse().stroke(Palette.ink.opacity(0.45), lineWidth: 1))
-            Capsule().fill(Palette.ink.opacity(0.25)).frame(width: 1, height: 20)
+            LeafVeins().stroke(Palette.ink.opacity(0.22),
+                               style: StrokeStyle(lineWidth: 0.7, lineCap: .round))
+                .padding(2)
         }
         .frame(width: 32, height: 14)
         .rotationEffect(.degrees(tilt))

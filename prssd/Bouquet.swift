@@ -120,11 +120,16 @@ struct PosyView: View {
             // the tie so they bundle into a slim neck, like a fist round the stems.
             let ctrlX: CGFloat = tie.x + (p.x - tie.x) * 0.10 + (wobble(idx, 2) - 0.5) * 4
             let ctrlY: CGFloat = (p.y + tie.y) / 2
-            Path { path in
+            let stem = Path { path in
                 path.move(to: p)
                 path.addQuadCurve(to: tie, control: CGPoint(x: ctrlX, y: ctrlY))
             }
-            .stroke(Bloom.stemGreen, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+            // Dark edge, green body, and a lit centre line — a rounded stem.
+            ZStack {
+                stem.stroke(Bloom.leafDeep, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                stem.stroke(Bloom.stemGreen, style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
+                stem.stroke(Bloom.leafGreen.opacity(0.6), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            }
         }
     }
 
