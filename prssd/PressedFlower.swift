@@ -9,6 +9,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 private let base: CGFloat = 220
 
@@ -663,15 +664,13 @@ private struct ThistleView: View {
 
 // MARK: - Public flower view
 
-struct PressedFlowerView: View {
+/// The pure vector flower at `base` size — the expensive part (dozens of
+/// gradient/blend/stroke layers). `FlowerCache` renders this to a bitmap once;
+/// the widget and the cache-miss fallback draw it live.
+private struct FlowerBody: View {
     let spec: FlowerSpec
-    var diameter: CGFloat = 160
-    var sways: Bool = false
-    /// Draw a stalk beneath the bloom (single-flower views). Spikes/sprigs already
-    /// carry their own stems, so this is ignored for them.
-    var showStem: Bool = false
-    @Environment(\.flowerPlain) private var plain
-    @State private var sway = false
+    var showStem: Bool
+    var inBouquet: Bool
 
     private var hasOwnStem: Bool {
         switch spec.form {
@@ -682,31 +681,10 @@ struct PressedFlowerView: View {
     }
 
     var body: some View {
-        flattened
-            .scaleEffect(diameter / base)
-            .frame(width: diameter, height: diameter)
-            // A soft cast shadow lifts each bloom and gives depth where they overlap.
-            .shadow(color: Palette.ink.opacity(plain ? 0 : 0.22),
-                    radius: diameter * 0.028, x: 0, y: diameter * 0.022)
-            .rotationEffect(.degrees(sways ? (sway ? 1.4 : -1.4) : 0), anchor: .bottom)
-            .animation(sways ? .easeInOut(duration: 3).repeatForever(autoreverses: true) : nil, value: sway)
-            .onAppear { if sways { sway = true } }
-    }
-
-    // Each bloom is dozens of gradient/blend/stroke layers. Rasterising the whole
-    // flower into ONE Metal texture (drawingGroup) turns that from hundreds of
-    // live compositing passes per frame — the thing that made scrolling crawl —
-    // into a single cached image the GPU just blits. Skipped in the widget, where
-    // Metal rendering isn't available.
-    @ViewBuilder private var flattened: some View {
-        let flower = content
+        content
             .frame(width: base, height: base)
             .saturation(spec.isGreenery ? 1.0 : 1.16)   // let the blooms sing
-        if plain {
-            flower
-        } else {
-            flower.drawingGroup()
-        }
+            .environment(\.flowerInBouquet, inBouquet)
     }
 
     @ViewBuilder private var content: some View {
@@ -762,6 +740,84 @@ struct PressedFlowerView: View {
         case .iris(let p):    IrisView(p: p)
         case .thistle(let p): ThistleView(p: p)
         }
+    }
+}
+
+/// Renders each distinct flower to a UIImage ONCE and hands back the cached
+/// bitmap. A gallery or picker of ~20 blooms used to re-draw every bloom's full
+/// vector stack on every scroll frame — now it's 20 one-time renders, then pure
+/// image blits. NSCache so it sheds under memory pressure.
+@MainActor
+enum FlowerCache {
+    private static let store = NSCache<NSString, UIImage>()
+
+    static func image(for spec: FlowerSpec, showStem: Bool, inBouquet: Bool) -> UIImage? {
+        let key = "\(spec.id)|\(showStem)|\(inBouquet)" as NSString
+        if let img = store.object(forKey: key) { return img }
+        let view = FlowerBody(spec: spec, showStem: showStem, inBouquet: inBouquet)
+            .frame(width: base, height: base)
+            .environment(\.colorScheme, .dark)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = min(UIScreen.main.scale, 2)   // plenty for the sizes we show
+        guard let img = renderer.uiImage else { return nil }
+        store.setObject(img, forKey: key)
+        return img
+    }
+
+    /// Warm the common variants off the first runloop ticks so the first scroll
+    /// is already instant. Spread with yields so it never stalls launch.
+    static func prewarm() {
+        Task { @MainActor in
+            for spec in FlowerCatalog.blooms {        // gallery + picker share this variant
+                _ = image(for: spec, showStem: true, inBouquet: false)
+                await Task.yield()
+            }
+            for spec in FlowerCatalog.all {           // bouquet arrangements
+                _ = image(for: spec, showStem: false, inBouquet: true)
+                await Task.yield()
+            }
+        }
+    }
+}
+
+struct PressedFlowerView: View {
+    let spec: FlowerSpec
+    var diameter: CGFloat = 160
+    var sways: Bool = false
+    /// Draw a stalk beneath the bloom (single-flower views). Spikes/sprigs already
+    /// carry their own stems, so this is ignored for them.
+    var showStem: Bool = false
+    @Environment(\.flowerPlain) private var plain
+    @Environment(\.flowerInBouquet) private var inBouquet
+    @State private var sway = false
+
+    var body: some View {
+        rendered
+            .frame(width: diameter, height: diameter)
+            // A soft cast shadow lifts each bloom and gives depth where they overlap.
+            .shadow(color: Palette.ink.opacity(plain ? 0 : 0.22),
+                    radius: diameter * 0.028, x: 0, y: diameter * 0.022)
+            .rotationEffect(.degrees(sways ? (sway ? 1.4 : -1.4) : 0), anchor: .bottom)
+            .animation(sways ? .easeInOut(duration: 3).repeatForever(autoreverses: true) : nil, value: sway)
+            .onAppear { if sways { sway = true } }
+    }
+
+    @ViewBuilder private var rendered: some View {
+        if plain {
+            // Widgets can't use ImageRenderer caching — draw live there.
+            liveFlower
+        } else if let img = FlowerCache.image(for: spec, showStem: showStem, inBouquet: inBouquet) {
+            Image(uiImage: img).resizable().interpolation(.high)
+        } else {
+            liveFlower
+        }
+    }
+
+    private var liveFlower: some View {
+        FlowerBody(spec: spec, showStem: showStem, inBouquet: inBouquet)
+            .frame(width: base, height: base)
+            .scaleEffect(diameter / base)
+            .frame(width: diameter, height: diameter)
     }
 }
 
