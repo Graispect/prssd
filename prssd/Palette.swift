@@ -44,20 +44,28 @@ extension Color {
 }
 
 enum Palette {
-    /// App background.
-    static let paper      = hex(0x737373)
-    /// Cards / boxes — a lighter grey so blue type reads on top.
-    static let card       = hex(0xB0B0B0)
-    /// Primary type.
-    static let text       = hex(0x0000FF)
-    /// Muted type (captions, meanings).
-    static let textSoft   = hex(0x2A2AB8)
-    /// Buttons.
+    /// App background — the app icon's exact near-black ground (neutral, not navy).
+    static let paper      = hex(0x1B1A1E)
+    /// Cards / boxes — a lifted neutral charcoal that reads above the ground.
+    static let card       = hex(0x27262B)
+    /// Hairline edge on cards/buttons so they read on the dark ground.
+    static let edge       = hex(0x3C3A40)
+    /// Primary type — the icon's electric cornflower blue, brightened so it pops
+    /// on the near-black ground without any glow.
+    static let text       = hex(0x4A6AF0)
+    /// Muted type (captions, meanings) — a softer blue, still readable on dark.
+    static let textSoft   = hex(0x7079C4)
+    /// Buttons — mk's periwinkle.
     static let button     = hex(0x7F7FFF)
     static let buttonText = hex(0xFFFFFF)
 
     /// Dark linework for the botanical flowers (kept dark, not blue).
     static let ink        = hex(0x2A2F3A)
+
+    /// Neon accents from the icon, used sparingly.
+    static let accentPink = hex(0xFF5CA8)
+    static let accentMint = hex(0x56E0A0)
+    static let accentViolet = hex(0x9A6BFF)
 
     /// Warm accent used by sunflower etc.
     static let gold       = hex(0xE7B93F)
