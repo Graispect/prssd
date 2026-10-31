@@ -682,9 +682,7 @@ struct PressedFlowerView: View {
     }
 
     var body: some View {
-        content
-            .saturation(spec.isGreenery ? 1.0 : 1.16)   // let the blooms sing
-            .frame(width: base, height: base)
+        flattened
             .scaleEffect(diameter / base)
             .frame(width: diameter, height: diameter)
             // A soft cast shadow lifts each bloom and gives depth where they overlap.
@@ -693,6 +691,22 @@ struct PressedFlowerView: View {
             .rotationEffect(.degrees(sways ? (sway ? 1.4 : -1.4) : 0), anchor: .bottom)
             .animation(sways ? .easeInOut(duration: 3).repeatForever(autoreverses: true) : nil, value: sway)
             .onAppear { if sways { sway = true } }
+    }
+
+    // Each bloom is dozens of gradient/blend/stroke layers. Rasterising the whole
+    // flower into ONE Metal texture (drawingGroup) turns that from hundreds of
+    // live compositing passes per frame — the thing that made scrolling crawl —
+    // into a single cached image the GPU just blits. Skipped in the widget, where
+    // Metal rendering isn't available.
+    @ViewBuilder private var flattened: some View {
+        let flower = content
+            .frame(width: base, height: base)
+            .saturation(spec.isGreenery ? 1.0 : 1.16)   // let the blooms sing
+        if plain {
+            flower
+        } else {
+            flower.drawingGroup()
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -795,7 +809,7 @@ enum FlowerCatalog {
             petalCount: 24, petalLength: 84, petalWidth: 18, pointiness: 0.82,
             petal: Bloom.sunGold, petalBack: Bloom.sunGoldDeep,
             centerRadius: 36, center: Bloom.sunDisc, centerCore: Bloom.sunDiscDeep,
-            washColor: Bloom.sunGold, centerStyle: .disc(dots: 110), vein: true)),
+            washColor: Bloom.sunGold, centerStyle: .disc(dots: 64), vein: true)),
         season: .summer)
 
     static let babysBreath = FlowerSpec(
