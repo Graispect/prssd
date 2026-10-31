@@ -1,6 +1,10 @@
-# prssd — App Store listing (v1.0)
+# prssd — App Store listing (v1.1 update)
 
 Everything below is copy-paste ready for App Store Connect. Character limits noted.
+
+> **This is an update, not a new app.** prssd 1.0 is already approved/live, so v1.0
+> is "closed." Ship as **1.1 (build 2)**. In App Store Connect you add a **new
+> version (1.1)** to the existing app — you do NOT create a new app record.
 
 ---
 
@@ -75,8 +79,17 @@ prssd has no backend and no analytics; bouquets travel inside the link only.
 
 ---
 
-## "What's New"
-- Not needed for a **1.0** first submission. (Only required for updates.)
+## "What's New in This Version"  *(max 4000 — required for the 1.1 update)*
+```
+the flowers got real.
+
+— hand-drawn veins on the petals, domed sunflower and daisy centers, feathered leaves
+— choose your card's paper and ink, and your bouquet's wrapping paper and ribbon
+— every bouquet now arrives in a sealed envelope you break open, with a royal-blue wax swirl that's different for every bouquet
+— new blooms, some of them in season
+— full iPad support
+— faster and smoother all over
+```
 
 ---
 
@@ -93,9 +106,11 @@ Good shots to grab: the bouquet builder, the gallery of flowers, a finished bouq
 
 ## Submission click-path (what only you can do)
 1. **Xcode → Product → Destination → Any iOS Device**, then **Product → Archive.**
-2. In the Organizer: **Distribute App → App Store Connect → Upload.** (Signs with your team WZMMUYGPB6.)
-3. In **App Store Connect**: create the 1.0 version if needed, attach the uploaded build, paste the metadata above, upload screenshots.
-4. Fill **App Privacy** (Data Not Collected) and **Age Rating** (4+).
+2. In the Organizer: **Validate App** (should pass), then **Distribute App → App Store Connect → Upload.** (Signs with your team WZMMUYGPB6.)
+3. In **App Store Connect** → the existing **prssd** app → **＋ next to "iOS App"** to add **version 1.1**. Attach the uploaded build, paste the description + the "What's New" above, refresh screenshots if needed.
+4. Confirm **App Privacy** (Data Not Collected) and **Age Rating** (4+) still set.
 5. **Add for Review → Submit.**
 
-Current version/build is **1.0 (1.2)**, matched across all three targets. If App Store Connect rejects the build number as already used, bump `CURRENT_PROJECT_VERSION` and re-archive.
+Current version/build is **1.1 (2)**, matched across all three targets. v1.0 was
+already approved, which is why we moved to 1.1. If App Store Connect ever rejects a
+build number as already used, bump `CURRENT_PROJECT_VERSION` and re-archive.
