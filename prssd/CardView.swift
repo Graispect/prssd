@@ -2,11 +2,24 @@
 //  CardView.swift
 //  prssd
 //
-//  Feature 1 + 2: after tying the posy, write the card, see what the flowers
-//  *mean*, and send the whole thing as a self-contained link.
+//  Feature 1 + 2: after tying the posy, write the card and send the whole thing
+//  as a self-contained link.
+//
+//  Typing performance: the card text lives in an @Observable CardDraft, and the
+//  editable fields + send bar are their OWN views that read it. CardView's body
+//  never reads the draft, so a keystroke re-renders ONLY the small field subtree
+//  — not the bouquet preview, the swatches, or the rest of the screen.
 //
 
 import SwiftUI
+
+/// The card's text, isolated so only the views that read it re-render on a keystroke.
+@Observable final class CardDraft {
+    var to = ""
+    var body = ""
+    var from = ""
+    var sent = false
+}
 
 struct CardView: View {
     let blooms: [FlowerSpec]
@@ -15,86 +28,37 @@ struct CardView: View {
     var ribbonID: String = Ribbons.lilac.id
 
     @Environment(Garden.self) private var garden
-    @State private var to = ""
-    @State private var body_ = ""
-    @State private var from = ""
+    @State private var draft = CardDraft()
     @State private var paperID = Papers.cream.id
     @State private var inkID = Inks.ink.id
-    @State private var sent = false
-
-    private var ink: Color { Inks.byID(inkID).color }
-
-    private var posy: Posy {
-        Posy(blooms: blooms.map(\.id),
-             to: to.trimmingCharacters(in: .whitespaces),
-             body: body_,
-             from: from.trimmingCharacters(in: .whitespaces),
-             greens: greens, wrap: wrapID, ribbon: ribbonID,
-             paper: paperID, ink: inkID)
-    }
-
-    private var link: URL { PosyCodec.link(for: posy) }
-    private var canSend: Bool { !to.isEmpty && !from.isEmpty }
 
     var body: some View {
         ZStack {
             Palette.paper.ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 20) {
-                    // Equatable so typing the card never re-renders the bouquet —
-                    // its inputs (blooms/wrap/ribbon) don't change while you write.
+                    // Equatable + no draft access here, so typing never touches it.
                     CardBouquetPreview(bloomIDs: blooms.map(\.id), greens: greens,
                                        wrapID: wrapID, ribbonID: ribbonID)
                         .equatable()
 
-                    card
+                    CardFields(draft: draft, paper: Papers.byID(paperID).fill,
+                               ink: Inks.byID(inkID).color)
+                        .animation(.easeInOut(duration: 0.25), value: paperID)
+                        .animation(.easeInOut(duration: 0.25), value: inkID)
+
                     cardStyleBar
                 }
                 .padding(20)
             }
         }
         .flatNav("write the card")
-        .safeAreaInset(edge: .bottom) { sendBar }
-        .scrollDismissesKeyboard(.interactively)
-    }
-
-    // MARK: card
-
-    private var card: some View {
-        Stationery(seal: blooms.first, paper: Papers.byID(paperID).fill) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 6) {
-                    Text("dear").vt(24).foregroundStyle(ink.opacity(0.7))
-                    field($to, "their name")
-                }
-                ZStack(alignment: .topLeading) {
-                    if body_.isEmpty {
-                        Text("say what you can't fit on a card...")
-                            .vt(20).foregroundStyle(ink.opacity(0.4))
-                            .padding(.top, 8).padding(.leading, 5)
-                    }
-                    TextEditor(text: $body_)
-                        .vt(22).foregroundStyle(ink)
-                        .scrollContentBackground(.hidden)
-                        .frame(minHeight: 120)
-                }
-                HStack(spacing: 6) {
-                    Text("from").vt(24).foregroundStyle(ink.opacity(0.7))
-                    field($from, "your name")
-                }
-            }
+        .safeAreaInset(edge: .bottom) {
+            CardSendBar(draft: draft, bloomIDs: blooms.map(\.id), greens: greens,
+                        wrapID: wrapID, ribbonID: ribbonID, paperID: paperID, inkID: inkID)
+                .environment(garden)
         }
-        .animation(.easeInOut(duration: 0.25), value: paperID)
-        .animation(.easeInOut(duration: 0.25), value: inkID)
-    }
-
-    private func field(_ text: Binding<String>, _ placeholder: String) -> some View {
-        TextField("", text: text, prompt: Text(placeholder).foregroundColor(ink.opacity(0.4)))
-            .vt(24).foregroundStyle(ink)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+        .scrollDismissesKeyboard(.interactively)
     }
 
     // MARK: paper + ink pickers
@@ -130,25 +94,89 @@ struct CardView: View {
         }
         .padding(.horizontal, 4)
     }
+}
 
-    // MARK: send
+// MARK: - Editable card (re-renders on keystroke; small subtree only)
 
-    private var sendBar: some View {
+private struct CardFields: View {
+    @Bindable var draft: CardDraft
+    let paper: Color
+    let ink: Color
+
+    var body: some View {
+        Stationery(seal: nil, paper: paper) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 6) {
+                    Text("dear").vt(24).foregroundStyle(ink.opacity(0.7))
+                    field($draft.to, "their name")
+                }
+                ZStack(alignment: .topLeading) {
+                    if draft.body.isEmpty {
+                        Text("say what you can't fit on a card...")
+                            .vt(20).foregroundStyle(ink.opacity(0.4))
+                            .padding(.top, 8).padding(.leading, 5)
+                    }
+                    TextEditor(text: $draft.body)
+                        .vt(22).foregroundStyle(ink)
+                        .scrollContentBackground(.hidden)
+                        .frame(minHeight: 120)
+                }
+                HStack(spacing: 6) {
+                    Text("from").vt(24).foregroundStyle(ink.opacity(0.7))
+                    field($draft.from, "your name")
+                }
+            }
+        }
+    }
+
+    private func field(_ text: Binding<String>, _ placeholder: String) -> some View {
+        TextField("", text: text, prompt: Text(placeholder).foregroundColor(ink.opacity(0.4)))
+            .vt(24).foregroundStyle(ink)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+    }
+}
+
+// MARK: - Send bar (reads the draft; its own small view)
+
+private struct CardSendBar: View {
+    @Bindable var draft: CardDraft
+    let bloomIDs: [String]
+    let greens: Bool
+    let wrapID: String
+    let ribbonID: String
+    let paperID: String
+    let inkID: String
+    @Environment(Garden.self) private var garden
+
+    private var posy: Posy {
+        Posy(blooms: bloomIDs,
+             to: draft.to.trimmingCharacters(in: .whitespaces),
+             body: draft.body,
+             from: draft.from.trimmingCharacters(in: .whitespaces),
+             greens: greens, wrap: wrapID, ribbon: ribbonID,
+             paper: paperID, ink: inkID)
+    }
+    private var canSend: Bool { !draft.to.isEmpty && !draft.from.isEmpty }
+
+    var body: some View {
         Group {
             if canSend {
-                ShareLink(item: link) {
-                    sendLabel(text: "send this bouquet", filled: true)
+                ShareLink(item: PosyCodec.link(for: posy)) {
+                    sendLabel("send this bouquet", filled: true)
                 }
                 .buttonStyle(.plain)
                 .simultaneousGesture(TapGesture().onEnded {
-                    if !sent {
+                    if !draft.sent {
                         Haptics.sent()
                         garden.press(posy, received: false)
-                        sent = true
+                        draft.sent = true
                     }
                 })
             } else {
-                sendLabel(text: "add their name & yours", filled: false)
+                sendLabel("add their name & yours", filled: false)
             }
         }
         .padding(.horizontal, 16)
@@ -156,7 +184,7 @@ struct CardView: View {
         .background(Palette.paper)
     }
 
-    private func sendLabel(text: String, filled: Bool) -> some View {
+    private func sendLabel(_ text: String, filled: Bool) -> some View {
         Text(text)
             .vt(26)
             .foregroundStyle(filled ? Palette.buttonText : Palette.textSoft)
@@ -165,7 +193,7 @@ struct CardView: View {
 }
 
 /// The bouquet preview on the card screen, made Equatable so SwiftUI skips
-/// re-rendering it while the card text changes — the fix for typing lag.
+/// re-rendering it while the card text changes.
 private struct CardBouquetPreview: View, Equatable {
     let bloomIDs: [String]
     let greens: Bool
