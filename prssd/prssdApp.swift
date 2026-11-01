@@ -23,8 +23,25 @@ struct prssdApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView()
                 .preferredColorScheme(.dark)
+        }
+    }
+}
+
+/// Shows the skater intro on launch, then reveals the app beneath it.
+private struct RootView: View {
+    @State private var showSplash = true
+
+    var body: some View {
+        ZStack {
+            ContentView()
+            if showSplash {
+                SplashView {
+                    withAnimation(.easeInOut(duration: 0.45)) { showSplash = false }
+                }
+                .transition(.opacity)
+            }
         }
     }
 }
