@@ -214,11 +214,19 @@ struct PosyView: View {
         }
     }
 
+    /// Blooms shrink as the bouquet fills up, so a handful stays big and generous
+    /// while a full nine still tucks inside the wrap instead of spilling over.
+    private var bloomSizeScale: CGFloat {
+        let n = CGFloat(placed.count)
+        return min(1.18, max(0.72, 1.0 + 0.05 * (5 - n)))
+    }
+
     private func bloomLayer(w: CGFloat, h: CGFloat) -> some View {
         ForEach(Array(placed.enumerated()), id: \.offset) { idx, spec in
             // Blooms sized to sit inside the funnel mouth, touching and overlapping
-            // gently without spilling past the paper's rising sides.
-            let size: CGFloat = w * 0.31 * (0.88 + wobble(idx, 1) * 0.20)
+            // gently without spilling past the paper's rising sides. Scales down as
+            // more blooms are added so the cluster always fits the wrap.
+            let size: CGFloat = w * 0.31 * bloomSizeScale * (0.88 + wobble(idx, 1) * 0.20)
             let tilt: Double = (wobble(idx, 5) - 0.5) * 20
             let e = bloomEntrance(idx)
             PressedFlowerView(spec: spec, diameter: size)
