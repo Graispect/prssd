@@ -16,57 +16,62 @@ private func wobble(_ i: Int, _ salt: CGFloat) -> CGFloat {
 }
 
 enum PosyLayout {
-    /// Bloom slots in fill order (unit coords) — an open, rounded dome. Blooms
-    /// touch and overlap a little, but each one reads as its own flower rather
-    /// than crumpling into a single mass.
+    /// Bloom slots in fill order (unit coords) — a gathered cluster sized and
+    /// placed to nest INSIDE the funnel of paper, not float above a small cone.
+    /// Kept to the x 0.28–0.72 band so the paper's rising sides frame the blooms.
     static let bloomSlots: [CGPoint] = [
-        CGPoint(x: 0.50, y: 0.40),   // center
-        CGPoint(x: 0.31, y: 0.37),   // upper-left
-        CGPoint(x: 0.69, y: 0.37),   // upper-right
-        CGPoint(x: 0.39, y: 0.55),   // lower-left
-        CGPoint(x: 0.61, y: 0.55),   // lower-right
-        CGPoint(x: 0.50, y: 0.23),   // crown
-        CGPoint(x: 0.20, y: 0.49),   // far left
-        CGPoint(x: 0.80, y: 0.49),   // far right
-        CGPoint(x: 0.50, y: 0.60),   // bottom
+        CGPoint(x: 0.50, y: 0.42),   // center
+        CGPoint(x: 0.35, y: 0.40),   // upper-left
+        CGPoint(x: 0.65, y: 0.40),   // upper-right
+        CGPoint(x: 0.42, y: 0.55),   // lower-left
+        CGPoint(x: 0.58, y: 0.55),   // lower-right
+        CGPoint(x: 0.50, y: 0.30),   // crown
+        CGPoint(x: 0.30, y: 0.51),   // left
+        CGPoint(x: 0.70, y: 0.51),   // right
+        CGPoint(x: 0.50, y: 0.61),   // bottom
     ]
 
-    /// Greenery fans gently behind the blooms — tucked in, not sprawling.
+    /// Greenery fans gently behind the blooms — tucked INSIDE the funnel mouth.
     static let greeneryFan: [(angle: Double, scale: CGFloat)] = [
-        (-30, 1.12), (30, 1.12), (-14, 1.04), (14, 1.04), (0, 1.06),
+        (-24, 0.96), (24, 0.96), (-11, 0.90), (11, 0.90), (0, 0.92),
     ]
 
-    static let tie = CGPoint(x: 0.5, y: 0.92)
+    /// The gathered neck, where stems cinch and the ribbon ties — high up, at the
+    /// funnel's throat, so a good length of stem shows through the sheer front.
+    static let tie = CGPoint(x: 0.5, y: 0.84)
     static let maxBlooms = 9
     static let minBlooms = 1
 }
 
-/// A folded-paper sleeve: flares open with pointed paper tips around the base of
-/// the blooms, cinches at a neck, flares a touch to the cut base.
+/// A wide funnel of wrapping paper: the mouth opens high and nearly full-width so
+/// the paper rises up the SIDES of the bloom cluster (flowers sit inside it), then
+/// sweeps in to a cinched throat and a small cut base. Soft pointed tips at the rim.
 private struct WrapPaper: Shape {
     func path(in r: CGRect) -> Path {
         let w = r.width, h = r.height, cx = r.midX
-        let rimY = h * 0.565, rimHalf = w * 0.175
-        let neckY = h * 0.745, neckHalf = w * 0.055
-        let baseY = h * 0.99, baseHalf = w * 0.11
+        let rimY = h * 0.30, rimHalf = w * 0.45      // wide, high mouth
+        let neckY = h * 0.82, neckHalf = w * 0.05    // cinched throat
+        let baseY = h * 0.985, baseHalf = w * 0.12   // small cut base
         var p = Path()
         p.move(to: CGPoint(x: cx - rimHalf, y: rimY))
-        let tips = 3
+        // Soft zigzag tips along the open rim.
+        let tips = 4
         for i in 1...(tips * 2) {
             let t = CGFloat(i) / CGFloat(tips * 2)
             let x = (cx - rimHalf) + 2 * rimHalf * t
-            let y = rimY - (i % 2 == 1 ? h * 0.028 : 0)
+            let y = rimY - (i % 2 == 1 ? h * 0.025 : 0)
             p.addLine(to: CGPoint(x: x, y: y))
         }
+        // Right side: rim corner sweeps down and in to the throat, then to base.
         p.addQuadCurve(to: CGPoint(x: cx + neckHalf, y: neckY),
-                       control: CGPoint(x: cx + rimHalf * 0.82, y: (rimY + neckY) / 2))
+                       control: CGPoint(x: cx + rimHalf * 0.74, y: (rimY + neckY) / 2))
         p.addQuadCurve(to: CGPoint(x: cx + baseHalf, y: baseY),
                        control: CGPoint(x: cx + neckHalf * 0.9, y: (neckY + baseY) / 2))
         p.addLine(to: CGPoint(x: cx - baseHalf, y: baseY))
         p.addQuadCurve(to: CGPoint(x: cx - neckHalf, y: neckY),
                        control: CGPoint(x: cx - neckHalf * 0.9, y: (neckY + baseY) / 2))
         p.addQuadCurve(to: CGPoint(x: cx - rimHalf, y: rimY),
-                       control: CGPoint(x: cx - rimHalf * 0.82, y: (rimY + neckY) / 2))
+                       control: CGPoint(x: cx - rimHalf * 0.74, y: (rimY + neckY) / 2))
         p.closeSubpath()
         return p
     }
@@ -170,10 +175,10 @@ struct PosyView: View {
         // All sprigs pivot from their own stem base (0.5, 0.9 of the frame) sitting
         // at one gather point just above the tie, fanning out at their angles.
         let gx = w * 0.5
-        let gy = h * 0.78
+        let gy = h * 0.72
         return ForEach(Array(greenery.enumerated()), id: \.offset) { idx, g in
             let fan = PosyLayout.greeneryFan[idx % PosyLayout.greeneryFan.count]
-            let d = w * 0.42 * fan.scale
+            let d = w * 0.38 * fan.scale
             PressedFlowerView(spec: g, diameter: d)
                 .environment(\.flowerInBouquet, true)
                 .rotationEffect(.degrees(fan.angle), anchor: UnitPoint(x: 0.5, y: 0.9))
@@ -183,8 +188,9 @@ struct PosyView: View {
 
     private func bloomLayer(w: CGFloat, h: CGFloat) -> some View {
         ForEach(Array(placed.enumerated()), id: \.offset) { idx, spec in
-            // Blooms sized to touch and overlap gently, not pile up.
-            let size: CGFloat = w * 0.37 * (0.88 + wobble(idx, 1) * 0.20)
+            // Blooms sized to sit inside the funnel mouth, touching and overlapping
+            // gently without spilling past the paper's rising sides.
+            let size: CGFloat = w * 0.31 * (0.88 + wobble(idx, 1) * 0.20)
             let tilt: Double = (wobble(idx, 5) - 0.5) * 20
             let e = bloomEntrance(idx)
             PressedFlowerView(spec: spec, diameter: size)
@@ -217,18 +223,21 @@ struct PosyView: View {
     private func wrapFrontView(w: CGFloat, h: CGFloat) -> some View {
         let cx = w * 0.5
         return ZStack {
+            // Sheer front: the veil is confined to the LOWER cone (clear at the
+            // blooms, faint over the stems/throat) so the flowers read clearly and
+            // only the paper that folds in front of the stems shows.
             WrapPaper()
-                .fill(LinearGradient(colors: [wrap.top.opacity(0.22), wrap.bottom.opacity(0.15)],
+                .fill(LinearGradient(colors: [.clear, .clear, wrap.bottom.opacity(0.18)],
                                      startPoint: .top, endPoint: .bottom))
-            // Pleat creases fanning up from the neck to the paper tips.
+            // Pleat creases fanning up from the throat.
             Path { path in
-                let neck = CGPoint(x: cx, y: h * 0.74)
-                for dx in [-0.11, -0.04, 0.04, 0.11] as [CGFloat] {
+                let neck = CGPoint(x: cx, y: h * 0.80)
+                for dx in [-0.16, -0.06, 0.06, 0.16] as [CGFloat] {
                     path.move(to: neck)
-                    path.addLine(to: CGPoint(x: cx + w * dx, y: h * 0.58))
+                    path.addLine(to: CGPoint(x: cx + w * dx, y: h * 0.52))
                 }
             }
-            .stroke(wrap.bottom.opacity(0.35), lineWidth: 0.8)
+            .stroke(wrap.bottom.opacity(0.30), lineWidth: 0.8)
         }
     }
 
@@ -249,6 +258,6 @@ struct PosyView: View {
             Capsule().fill(ribbon.knot)
                 .frame(width: 6, height: 8)
         }
-        .position(x: w * 0.5, y: h * 0.745)
+        .position(x: w * 0.5, y: h * 0.82)
     }
 }
