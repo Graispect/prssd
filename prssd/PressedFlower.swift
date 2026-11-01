@@ -895,13 +895,6 @@ enum FlowerCatalog {
             centerRadius: 12, center: Bloom.cream, centerCore: Bloom.sage,
             washColor: Bloom.blush, vein: true, hasStamens: true, stamen: Bloom.sunGoldDeep)))
 
-    static let lavender = FlowerSpec(
-        id: "lavender", name: "lavender",
-        meaning: "steady",
-        form: .spike(SpikeParams(
-            floret: Bloom.purple, floretBack: Bloom.purpleDeep, stem: Bloom.stemGreen,
-            washColor: Bloom.lilac, count: 24)))
-
     static let cherryBlossom = FlowerSpec(
         id: "cherryblossom", name: "cherry blossom",
         meaning: "fleeting",
@@ -949,20 +942,6 @@ enum FlowerCatalog {
             standard: Bloom.lilac, standardBack: Bloom.purple,
             beard: Bloom.yolk, washColor: Bloom.purple)))
 
-    static let wisteria = FlowerSpec(
-        id: "wisteria", name: "wisteria",
-        meaning: "reckless",
-        form: .spike(SpikeParams(
-            floret: Bloom.lilac, floretBack: Bloom.purple, stem: Bloom.stemGreen,
-            washColor: Bloom.purple, count: 22, floretScale: 1.15, droop: true)))
-
-    static let bluebell = FlowerSpec(
-        id: "bluebell", name: "bluebell",
-        meaning: "shy",
-        form: .spike(SpikeParams(
-            floret: Bloom.trueBlue, floretBack: Bloom.trueDeep, stem: Bloom.stemGreen,
-            washColor: Bloom.skyBlue, count: 9, floretScale: 1.5, droop: true)))
-
     static let statice = FlowerSpec(
         id: "statice", name: "statice",
         meaning: "patient",
@@ -976,13 +955,6 @@ enum FlowerCatalog {
         id: "whiterose", name: "white rose",
         meaning: "untouched",
         form: .rose(RoseParams(petal: Bloom.white, petalBack: Bloom.whiteEdge, washColor: Bloom.blush)))
-
-    static let delphinium = FlowerSpec(
-        id: "delphinium", name: "delphinium",
-        meaning: "bold",
-        form: .spike(SpikeParams(
-            floret: Bloom.trueBlue, floretBack: Bloom.trueDeep, stem: Bloom.stemGreen,
-            washColor: Bloom.trueBlue, count: 16, floretScale: 1.35)))
 
     // ---- Newer blooms ----
 
@@ -1005,14 +977,6 @@ enum FlowerCatalog {
             centerRadius: 8, center: Bloom.sunGold, centerCore: Bloom.sunGoldDeep,
             washColor: Bloom.lilac, hasStamens: true, stamen: Bloom.sunGoldDeep)),
         season: .spring)
-
-    static let snowdrop = FlowerSpec(
-        id: "snowdrop", name: "snowdrop",
-        meaning: "hoping",
-        form: .spike(SpikeParams(
-            floret: Bloom.white, floretBack: Bloom.whiteEdge, stem: Bloom.stemGreen,
-            washColor: Bloom.paleBlue, count: 7, floretScale: 1.5, droop: true)),
-        season: .winter)
 
     static let clematis = FlowerSpec(
         id: "clematis", name: "clematis",

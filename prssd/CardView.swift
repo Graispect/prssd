@@ -268,7 +268,7 @@ private struct CardBouquetPreview: View, Equatable {
 #Preview {
     NavigationStack {
         CardView(blooms: [FlowerCatalog.sunflower, FlowerCatalog.daisy,
-                          FlowerCatalog.lavender, FlowerCatalog.aster])
+                          FlowerCatalog.cherryBlossom, FlowerCatalog.aster])
     }
     .environment(Garden())
 }
