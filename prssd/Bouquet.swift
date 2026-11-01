@@ -207,12 +207,15 @@ struct PosyView: View {
     /// not backed by the bare dark ground — nearly opaque.
     private func wrapBackView(w: CGFloat, h: CGFloat) -> some View {
         ZStack {
+            // Sheer, translucent paper — you see the dark ground softly through it,
+            // so the exposed side "shoulders" read as see-through wrap, not a solid
+            // blue panel. Still enough body to back the flowers.
             WrapPaper()
-                .fill(LinearGradient(colors: [wrap.top.opacity(0.92), wrap.bottom.opacity(0.80)],
+                .fill(LinearGradient(colors: [wrap.top.opacity(0.52), wrap.bottom.opacity(0.40)],
                                      startPoint: .top, endPoint: .bottom))
             // A soft sheen catching the light at the paper's open top.
             WrapPaper()
-                .fill(LinearGradient(colors: [.white.opacity(0.14), .clear],
+                .fill(LinearGradient(colors: [.white.opacity(0.10), .clear],
                                      startPoint: .top, endPoint: .center))
                 .blendMode(.softLight)
         }
