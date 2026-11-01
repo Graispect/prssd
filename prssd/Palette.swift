@@ -68,6 +68,15 @@ enum Palette {
     static let accentMint = hex(0x56E0A0)
     static let accentViolet = hex(0x9A6BFF)
 
+    /// The app icon's exact scribble palette — the skater's electric blue &
+    /// purple, the hot-magenta shoes/gloves, the neon-green leaves/wheels, the
+    /// sunflower yellow. Used for the hand-drawn neon accents.
+    static let neonBlue   = hex(0x3E6BFF)
+    static let neonViolet = hex(0x7E5BE6)
+    static let neonPink   = hex(0xF0247A)
+    static let neonGreen  = hex(0x43C843)
+    static let neonYellow = hex(0xE6CE1E)
+
     /// Warm accent used by sunflower etc.
     static let gold       = hex(0xE7B93F)
     static let goldDeep   = hex(0xBD9228)

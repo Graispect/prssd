@@ -52,9 +52,12 @@ struct ContentView: View {
     private var header: some View {
         VStack(spacing: 6) {
             Text("prssd").vt(52).foregroundStyle(Palette.text)
+            // A hand-drawn neon scribble, straight from the app icon's line art.
+            NeonScribble(height: 16).frame(width: 150)
             Text("a pressed bouquet, and a letter back")
                 .vt(18).foregroundStyle(Palette.textSoft)
                 .multilineTextAlignment(.center)
+                .padding(.top, 2)
         }
         .padding(.top, 10)
     }
