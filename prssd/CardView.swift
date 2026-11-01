@@ -113,11 +113,17 @@ private struct CardFields: View {
                 ZStack(alignment: .topLeading) {
                     if draft.body.isEmpty {
                         Text("say what you can't fit on a card...")
-                            .vt(20).foregroundStyle(ink.opacity(0.4))
+                            .font(editorFont).foregroundStyle(ink.opacity(0.4))
                             .padding(.top, 8).padding(.leading, 5)
                     }
+                    // The live editor uses a system monospaced font, NOT the VT323
+                    // bitmap font: a bitmap font forces a full glyph re-layout on
+                    // every keystroke, which blocks the main thread while typing.
+                    // The pixel font stays everywhere else in the app.
                     TextEditor(text: $draft.body)
-                        .vt(22).foregroundStyle(ink)
+                        .font(editorFont).foregroundStyle(ink)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                         .scrollContentBackground(.hidden)
                         .frame(minHeight: 120)
                 }
@@ -131,12 +137,16 @@ private struct CardFields: View {
 
     private func field(_ text: Binding<String>, _ placeholder: String) -> some View {
         TextField("", text: text, prompt: Text(placeholder).foregroundColor(ink.opacity(0.4)))
-            .vt(24).foregroundStyle(ink)
+            .font(editorFont).foregroundStyle(ink)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
     }
+
+    /// Live-editing font: a system monospaced face. Fast to lay out per keystroke,
+    /// still mechanical/typewriter in feel to sit beside the pixel type.
+    private var editorFont: Font { .system(size: 19, weight: .medium, design: .monospaced) }
 }
 
 // MARK: - Send bar (reads the draft; its own small view)
