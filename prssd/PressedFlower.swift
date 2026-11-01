@@ -132,12 +132,6 @@ private struct Petal: View {
                         .init(color: tip,  location: 0.74),
                         .init(color: tip,  location: 1.0)],
                 startPoint: .bottom, endPoint: .top))
-            // One soft sheen down the petal's own shape — no blur, no clip.
-            .overlay(
-                shape.fill(LinearGradient(colors: [.clear, .white.opacity(0.22), .clear],
-                                          startPoint: .bottom, endPoint: .top))
-                    .blendMode(.softLight)
-            )
             // Loose ink outline (the digibouquet signature).
             .overlay(shape.stroke(Palette.ink.opacity(0.7), lineWidth: 1.1))
             .overlay {
@@ -246,16 +240,10 @@ private struct DiscCenter: View {
                     .offset(x: CGFloat(cos(a)) * r, y: CGFloat(sin(a)) * r)
             }
             // Rim shading domes the disc so it sits raised, not flat — a plain
-            // radial gradient, no blur.
+            // radial gradient, no blur, no blend.
             Circle().fill(RadialGradient(colors: [.clear, .clear, core.opacity(0.5)],
                                          center: .center,
                                          startRadius: radius * 0.4, endRadius: radius))
-            // Soft top-left highlight — the light coming from the same corner as
-            // the petal sheen.
-            Circle().fill(RadialGradient(colors: [.white.opacity(0.3), .clear],
-                                         center: .init(x: 0.36, y: 0.30),
-                                         startRadius: 0, endRadius: radius * 0.72))
-                .blendMode(.softLight)
         }
         .frame(width: radius * 2, height: radius * 2)
     }
@@ -764,10 +752,13 @@ enum FlowerCache {
         return img
     }
 
-    /// Warm the common variants off the first runloop ticks so the first scroll
-    /// is already instant. Spread with yields so it never stalls launch.
+    /// Warm the common variants in the background so the first scroll is already
+    /// instant. Deferred so it never competes with launch or the first frame,
+    /// and yields between each so it never stalls the main thread for long.
     static func prewarm() {
         Task { @MainActor in
+            // Let the first screen settle before we start rasterising.
+            try? await Task.sleep(nanoseconds: 500_000_000)
             for spec in FlowerCatalog.blooms {        // gallery + picker share this variant
                 _ = image(for: spec, showStem: true, inBouquet: false)
                 await Task.yield()
