@@ -26,13 +26,6 @@ struct BuilderView: View {
             Palette.paper.ignoresSafeArea()
             VStack(spacing: 0) {
                 preview
-                // A faint neon gradient line, a nod to the icon's scribble colors.
-                Rectangle()
-                    .fill(LinearGradient(
-                        colors: [Palette.neonBlue, Palette.neonViolet,
-                                 Palette.neonPink, Palette.neonGreen],
-                        startPoint: .leading, endPoint: .trailing).opacity(0.5))
-                    .frame(height: 1.5)
                 picker
             }
         }
