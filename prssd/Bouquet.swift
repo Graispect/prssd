@@ -218,7 +218,7 @@ struct PosyView: View {
         let cx = w * 0.5
         return ZStack {
             WrapPaper()
-                .fill(LinearGradient(colors: [wrap.top.opacity(0.40), wrap.bottom.opacity(0.30)],
+                .fill(LinearGradient(colors: [wrap.top.opacity(0.22), wrap.bottom.opacity(0.15)],
                                      startPoint: .top, endPoint: .bottom))
             // Pleat creases fanning up from the neck to the paper tips.
             Path { path in

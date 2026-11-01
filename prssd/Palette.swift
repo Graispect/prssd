@@ -55,8 +55,9 @@ enum Palette {
     static let text       = hex(0x4A6AF0)
     /// Muted type (captions, meanings) — a softer blue, still readable on dark.
     static let textSoft   = hex(0x7079C4)
-    /// Buttons — mk's periwinkle, with the same blue type as everywhere else.
-    static let button     = hex(0x7F7FFF)
+    /// Buttons — a muted lavender (desaturated from the old periwinkle) so the
+    /// blue label reads clearly on it.
+    static let button     = hex(0xA6A8C6)
     static let buttonText = hex(0x4A6AF0)
 
     /// Dark linework for the botanical flowers (kept dark, not blue).
