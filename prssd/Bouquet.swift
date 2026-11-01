@@ -109,6 +109,8 @@ struct PosyView: View {
                 if showWrap && wrap.hasPaper {   // solid back sheet, behind the flowers
                     wrapBackView(w: w, h: h).opacity(baseEntrance)
                 }
+                stemTails(w: w, h: h)       // cut stem ends gathered below the tie
+                    .opacity(baseEntrance)
                 stems(w: w, h: h)           // gathered stalks, over the back paper
                     .opacity(baseEntrance)
                 bloomLayer(w: w, h: h)      // the blooms
@@ -167,6 +169,29 @@ struct PosyView: View {
                 stem.stroke(Bloom.leafDeep, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 stem.stroke(Bloom.stemGreen, style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
                 stem.stroke(Bloom.leafGreen.opacity(0.6), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            }
+        }
+    }
+
+    /// The gathered cut stems continuing DOWN from the tie and out past the wrap's
+    /// point — long stem ends, like a real wrapped bouquet. A tight bundle that
+    /// fans out just slightly to the cut bottom.
+    private func stemTails(w: CGFloat, h: CGFloat) -> some View {
+        let tie = point(PosyLayout.tie, w, h)
+        let endY = h * 0.975
+        // A few stalks fanning a touch from the tie to their cut ends.
+        let offsets: [CGFloat] = [-0.035, -0.012, 0.012, 0.035]
+        return ForEach(Array(offsets.enumerated()), id: \.offset) { _, dx in
+            let end = CGPoint(x: tie.x + w * dx, y: endY + (wobble(Int(dx * 1000), 3) - 0.5) * h * 0.02)
+            let stem = Path { p in
+                p.move(to: CGPoint(x: tie.x + w * dx * 0.25, y: tie.y))
+                p.addQuadCurve(to: end,
+                               control: CGPoint(x: tie.x + w * dx * 0.7, y: (tie.y + endY) / 2))
+            }
+            ZStack {
+                stem.stroke(Bloom.leafDeep, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                stem.stroke(Bloom.stemGreen, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+                stem.stroke(Bloom.leafGreen.opacity(0.6), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
             }
         }
     }
