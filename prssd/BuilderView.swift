@@ -26,7 +26,13 @@ struct BuilderView: View {
             Palette.paper.ignoresSafeArea()
             VStack(spacing: 0) {
                 preview
-                Rectangle().fill(Palette.text.opacity(0.25)).frame(height: 1)
+                // A faint neon gradient line, a nod to the icon's scribble colors.
+                Rectangle()
+                    .fill(LinearGradient(
+                        colors: [Palette.neonBlue, Palette.neonViolet,
+                                 Palette.neonPink, Palette.neonGreen],
+                        startPoint: .leading, endPoint: .trailing).opacity(0.5))
+                    .frame(height: 1.5)
                 picker
             }
         }
@@ -171,7 +177,7 @@ struct BuilderView: View {
                     .vt(12)
                     .foregroundStyle(Palette.paper)
                     .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Capsule().fill(Palette.button))
+                    .background(Capsule().fill(Palette.neonGreen))
                     .offset(x: 6, y: 6)
             }
         }
