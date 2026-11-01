@@ -41,9 +41,11 @@ struct CardView: View {
             Palette.paper.ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 20) {
-                    PosyView(blooms: blooms, greens: greens,
-                             wrap: Wraps.byID(wrapID), ribbon: Ribbons.byID(ribbonID))
-                        .frame(maxWidth: 420, minHeight: 200, maxHeight: 200)
+                    // Equatable so typing the card never re-renders the bouquet —
+                    // its inputs (blooms/wrap/ribbon) don't change while you write.
+                    CardBouquetPreview(bloomIDs: blooms.map(\.id), greens: greens,
+                                       wrapID: wrapID, ribbonID: ribbonID)
+                        .equatable()
 
                     card
                     cardStyleBar
@@ -159,6 +161,26 @@ struct CardView: View {
             .vt(26)
             .foregroundStyle(filled ? Palette.buttonText : Palette.textSoft)
             .prssdButton(filled: filled, height: 54)
+    }
+}
+
+/// The bouquet preview on the card screen, made Equatable so SwiftUI skips
+/// re-rendering it while the card text changes — the fix for typing lag.
+private struct CardBouquetPreview: View, Equatable {
+    let bloomIDs: [String]
+    let greens: Bool
+    let wrapID: String
+    let ribbonID: String
+
+    var body: some View {
+        PosyView(blooms: bloomIDs.compactMap(FlowerCatalog.byID), greens: greens,
+                 wrap: Wraps.byID(wrapID), ribbon: Ribbons.byID(ribbonID))
+            .frame(maxWidth: 420, minHeight: 200, maxHeight: 200)
+    }
+
+    static func == (a: CardBouquetPreview, b: CardBouquetPreview) -> Bool {
+        a.bloomIDs == b.bloomIDs && a.greens == b.greens
+            && a.wrapID == b.wrapID && a.ribbonID == b.ribbonID
     }
 }
 
