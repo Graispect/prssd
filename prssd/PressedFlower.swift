@@ -737,7 +737,13 @@ private struct FlowerBody: View {
 /// image blits. NSCache so it sheds under memory pressure.
 @MainActor
 enum FlowerCache {
-    private static let store = NSCache<NSString, UIImage>()
+    private static let store: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>()
+        // Hold every variant we draw (≈45) so nothing gets evicted and then
+        // re-rasterised on the main thread mid-scroll.
+        c.countLimit = 80
+        return c
+    }()
 
     static func image(for spec: FlowerSpec, showStem: Bool, inBouquet: Bool) -> UIImage? {
         let key = "\(spec.id)|\(showStem)|\(inBouquet)" as NSString
@@ -756,16 +762,17 @@ enum FlowerCache {
     /// instant. Deferred so it never competes with launch or the first frame,
     /// and yields between each so it never stalls the main thread for long.
     static func prewarm() {
-        Task { @MainActor in
-            // Let the first screen settle before we start rasterising.
-            try? await Task.sleep(nanoseconds: 500_000_000)
-            for spec in FlowerCatalog.blooms {        // gallery + picker share this variant
+        // Rendering a flower runs ImageRenderer on the MAIN thread, so prewarming
+        // is a trickle, not a burst: a long initial wait so launch + the first
+        // interactions finish first, then ONE flower per run-loop tick with a real
+        // pause between. Low priority so user interaction always wins. Only the
+        // gallery/picker variant is warmed here — bouquet variants fill on demand
+        // (a bouquet shows a handful at a time, cheap enough live).
+        Task(priority: .background) { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)   // 2s: let the app settle
+            for spec in FlowerCatalog.blooms {
                 _ = image(for: spec, showStem: true, inBouquet: false)
-                await Task.yield()
-            }
-            for spec in FlowerCatalog.all {           // bouquet arrangements
-                _ = image(for: spec, showStem: false, inBouquet: true)
-                await Task.yield()
+                try? await Task.sleep(nanoseconds: 60_000_000)  // ~60ms gap per flower
             }
         }
     }
@@ -785,9 +792,10 @@ struct PressedFlowerView: View {
     var body: some View {
         rendered
             .frame(width: diameter, height: diameter)
-            // A soft cast shadow lifts each bloom and gives depth where they overlap.
-            .shadow(color: Palette.ink.opacity(plain ? 0 : 0.22),
-                    radius: diameter * 0.028, x: 0, y: diameter * 0.022)
+            // NB: no runtime .shadow here. A drop shadow is a per-view offscreen
+            // GPU pass, and a grid/bouquet shows ~20 flowers at once — that's ~20
+            // offscreen passes every scroll frame, which janked the whole app.
+            // The flowers' own ink outlines + internal shading carry the depth.
             .rotationEffect(.degrees(sways ? (sway ? 1.4 : -1.4) : 0), anchor: .bottom)
             .animation(sways ? .easeInOut(duration: 3).repeatForever(autoreverses: true) : nil, value: sway)
             .onAppear { if sways { sway = true } }
@@ -798,7 +806,9 @@ struct PressedFlowerView: View {
             // Widgets can't use ImageRenderer caching — draw live there.
             liveFlower
         } else if let img = FlowerCache.image(for: spec, showStem: showStem, inBouquet: inBouquet) {
-            Image(uiImage: img).resizable().interpolation(.high)
+            // .medium interpolation: visually identical at these sizes, cheaper to
+            // resample per frame than .high when many flowers scroll at once.
+            Image(uiImage: img).resizable().interpolation(.medium)
         } else {
             liveFlower
         }
