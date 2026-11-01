@@ -38,7 +38,7 @@ enum PosyLayout {
 
     /// The gathered neck, where stems cinch and the ribbon ties — on the cone's
     /// lower taper, so a good length of stem shows through the sheer front.
-    static let tie = CGPoint(x: 0.5, y: 0.78)
+    static let tie = CGPoint(x: 0.5, y: 0.68)
     static let maxBlooms = 9
     static let minBlooms = 1
 }
@@ -50,28 +50,23 @@ enum PosyLayout {
 private struct WrapPaper: Shape {
     func path(in r: CGRect) -> Path {
         let w = r.width, h = r.height, cx = r.midX
-        let rimY = h * 0.46, rimHalf = w * 0.27      // rim sits DOWN among the blooms
-        let baseY = h * 0.92, baseHalf = w * 0.035   // narrow gathered point
+        let rimY = h * 0.47, rimHalf = w * 0.16      // tight mouth — hugs the bundle
+        let baseY = h * 0.72, baseHalf = w * 0.03    // short cone, gathered point
         var p = Path()
-        p.move(to: CGPoint(x: cx - rimHalf, y: rimY))
-        // Soft torn tips along the open rim.
-        let tips = 4
-        for i in 1...(tips * 2) {
-            let t = CGFloat(i) / CGFloat(tips * 2)
-            let x = (cx - rimHalf) + 2 * rimHalf * t
-            let y = rimY - (i % 2 == 1 ? h * 0.022 : 0)
-            p.addLine(to: CGPoint(x: x, y: y))
-        }
+        // Rounded top-left shoulder (no sharp "ear" poking past the flowers).
+        p.move(to: CGPoint(x: cx - rimHalf, y: rimY + h * 0.02))
+        p.addQuadCurve(to: CGPoint(x: cx + rimHalf, y: rimY + h * 0.02),
+                       control: CGPoint(x: cx, y: rimY - h * 0.03))
         // Right side curves concavely down to the narrow base (control pulled
-        // inward, low, so the silhouette tucks in like paper — no goblet waist).
+        // inward so the silhouette tucks in like paper — no goblet waist).
         p.addQuadCurve(to: CGPoint(x: cx + baseHalf, y: baseY),
-                       control: CGPoint(x: cx + rimHalf * 0.30, y: h * 0.74))
+                       control: CGPoint(x: cx + rimHalf * 0.34, y: h * 0.60))
         // Rounded gathered bottom.
         p.addQuadCurve(to: CGPoint(x: cx - baseHalf, y: baseY),
-                       control: CGPoint(x: cx, y: baseY + h * 0.015))
+                       control: CGPoint(x: cx, y: baseY + h * 0.012))
         // Left side back up to the rim.
-        p.addQuadCurve(to: CGPoint(x: cx - rimHalf, y: rimY),
-                       control: CGPoint(x: cx - rimHalf * 0.30, y: h * 0.74))
+        p.addQuadCurve(to: CGPoint(x: cx - rimHalf, y: rimY + h * 0.02),
+                       control: CGPoint(x: cx - rimHalf * 0.34, y: h * 0.60))
         p.closeSubpath()
         return p
     }
@@ -108,7 +103,7 @@ struct PosyView: View {
                     .opacity(baseEntrance).offset(y: (1 - baseEntrance) * 10)
                 if showWrap && wrap.hasPaper {   // solid back sheet, behind the flowers
                     wrapBackView(w: w, h: h)
-                        .scaleEffect(wrapScale, anchor: UnitPoint(x: 0.5, y: 0.78))
+                        .scaleEffect(wrapScale, anchor: UnitPoint(x: 0.5, y: 0.68))
                         .opacity(baseEntrance)
                 }
                 stemTails(w: w, h: h)       // cut stem ends gathered below the tie
@@ -118,7 +113,7 @@ struct PosyView: View {
                 bloomLayer(w: w, h: h)      // the blooms
                 if showWrap && wrap.hasPaper {   // see-through front flap, over the stems
                     wrapFrontView(w: w, h: h)
-                        .scaleEffect(wrapScale, anchor: UnitPoint(x: 0.5, y: 0.78))
+                        .scaleEffect(wrapScale, anchor: UnitPoint(x: 0.5, y: 0.68))
                         .opacity(baseEntrance)
                 }
                 if showWrap && ribbon.visible {
@@ -186,7 +181,7 @@ struct PosyView: View {
     /// fans out just slightly to the cut bottom.
     private func stemTails(w: CGFloat, h: CGFloat) -> some View {
         let tie = point(PosyLayout.tie, w, h)
-        let endY = h * 0.975
+        let endY = h * 0.88
         // A tight gathered bundle — the cut ends stay bunched, barely splaying.
         let offsets: [CGFloat] = [-0.016, -0.005, 0.005, 0.016]
         return ForEach(Array(offsets.enumerated()), id: \.offset) { _, dx in
@@ -268,10 +263,10 @@ struct PosyView: View {
             // Fold creases fanning up from the gathered point — these sell "folded
             // paper" over "glass": a central crease plus angled pleats to the rim.
             Path { path in
-                let gather = CGPoint(x: cx, y: h * 0.78)
-                for dx in [-0.16, -0.07, 0.0, 0.07, 0.16] as [CGFloat] {
+                let gather = CGPoint(x: cx, y: h * 0.67)
+                for dx in [-0.11, -0.05, 0.0, 0.05, 0.11] as [CGFloat] {
                     path.move(to: gather)
-                    path.addLine(to: CGPoint(x: cx + w * dx, y: h * 0.54))
+                    path.addLine(to: CGPoint(x: cx + w * dx, y: h * 0.52))
                 }
             }
             .stroke(wrap.bottom.opacity(0.38), lineWidth: 0.9)
@@ -295,6 +290,6 @@ struct PosyView: View {
             Capsule().fill(ribbon.knot)
                 .frame(width: 6, height: 8)
         }
-        .position(x: w * 0.5, y: h * 0.82)
+        .position(x: w * 0.5, y: h * 0.68)
     }
 }
