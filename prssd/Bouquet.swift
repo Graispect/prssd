@@ -50,7 +50,7 @@ enum PosyLayout {
 private struct WrapPaper: Shape {
     func path(in r: CGRect) -> Path {
         let w = r.width, h = r.height, cx = r.midX
-        let rimY = h * 0.34, rimHalf = w * 0.31      // mouth hugs the cluster
+        let rimY = h * 0.46, rimHalf = w * 0.27      // rim sits DOWN among the blooms
         let baseY = h * 0.92, baseHalf = w * 0.035   // narrow gathered point
         var p = Path()
         p.move(to: CGPoint(x: cx - rimHalf, y: rimY))
@@ -233,9 +233,9 @@ struct PosyView: View {
             // paper" over "glass": a central crease plus angled pleats to the rim.
             Path { path in
                 let gather = CGPoint(x: cx, y: h * 0.78)
-                for dx in [-0.22, -0.10, 0.0, 0.10, 0.22] as [CGFloat] {
+                for dx in [-0.16, -0.07, 0.0, 0.07, 0.16] as [CGFloat] {
                     path.move(to: gather)
-                    path.addLine(to: CGPoint(x: cx + w * dx, y: h * 0.40))
+                    path.addLine(to: CGPoint(x: cx + w * dx, y: h * 0.54))
                 }
             }
             .stroke(wrap.bottom.opacity(0.38), lineWidth: 0.9)
