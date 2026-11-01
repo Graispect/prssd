@@ -152,7 +152,7 @@ struct PosyView: View {
 
     /// The wrap paper is drawn a notch smaller than its layout box so it sits
     /// snug behind the blooms without crowding them.
-    private var wrapScale: CGFloat { 0.95 }
+    private var wrapScale: CGFloat { 0.90 }
 
     private var placed: [FlowerSpec] { Array(blooms.prefix(PosyLayout.maxBlooms)) }
 
@@ -187,14 +187,14 @@ struct PosyView: View {
     private func stemTails(w: CGFloat, h: CGFloat) -> some View {
         let tie = point(PosyLayout.tie, w, h)
         let endY = h * 0.975
-        // A few stalks fanning a touch from the tie to their cut ends.
-        let offsets: [CGFloat] = [-0.035, -0.012, 0.012, 0.035]
+        // A tight gathered bundle — the cut ends stay bunched, barely splaying.
+        let offsets: [CGFloat] = [-0.016, -0.005, 0.005, 0.016]
         return ForEach(Array(offsets.enumerated()), id: \.offset) { _, dx in
-            let end = CGPoint(x: tie.x + w * dx, y: endY + (wobble(Int(dx * 1000), 3) - 0.5) * h * 0.02)
+            let end = CGPoint(x: tie.x + w * dx, y: endY + (wobble(Int(dx * 1000), 3) - 0.5) * h * 0.012)
             let stem = Path { p in
-                p.move(to: CGPoint(x: tie.x + w * dx * 0.25, y: tie.y))
+                p.move(to: CGPoint(x: tie.x + w * dx * 0.2, y: tie.y))
                 p.addQuadCurve(to: end,
-                               control: CGPoint(x: tie.x + w * dx * 0.7, y: (tie.y + endY) / 2))
+                               control: CGPoint(x: tie.x + w * dx * 0.4, y: (tie.y + endY) / 2))
             }
             ZStack {
                 stem.stroke(Bloom.leafDeep, style: StrokeStyle(lineWidth: 7, lineCap: .round))
