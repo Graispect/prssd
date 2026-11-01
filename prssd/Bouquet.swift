@@ -20,15 +20,15 @@ enum PosyLayout {
     /// placed to nest INSIDE the funnel of paper, not float above a small cone.
     /// Kept to the x 0.28–0.72 band so the paper's rising sides frame the blooms.
     static let bloomSlots: [CGPoint] = [
-        CGPoint(x: 0.50, y: 0.42),   // center
-        CGPoint(x: 0.35, y: 0.40),   // upper-left
-        CGPoint(x: 0.65, y: 0.40),   // upper-right
-        CGPoint(x: 0.42, y: 0.55),   // lower-left
-        CGPoint(x: 0.58, y: 0.55),   // lower-right
-        CGPoint(x: 0.50, y: 0.30),   // crown
-        CGPoint(x: 0.30, y: 0.51),   // left
-        CGPoint(x: 0.70, y: 0.51),   // right
-        CGPoint(x: 0.50, y: 0.61),   // bottom
+        CGPoint(x: 0.50, y: 0.37),   // center
+        CGPoint(x: 0.35, y: 0.35),   // upper-left
+        CGPoint(x: 0.65, y: 0.35),   // upper-right
+        CGPoint(x: 0.42, y: 0.49),   // lower-left
+        CGPoint(x: 0.58, y: 0.49),   // lower-right
+        CGPoint(x: 0.50, y: 0.25),   // crown
+        CGPoint(x: 0.30, y: 0.45),   // left
+        CGPoint(x: 0.70, y: 0.45),   // right
+        CGPoint(x: 0.50, y: 0.54),   // bottom
     ]
 
     /// Greenery fans gently behind the blooms — tucked INSIDE the funnel mouth.
