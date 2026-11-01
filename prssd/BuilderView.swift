@@ -147,25 +147,29 @@ struct BuilderView: View {
         .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(count > 0 ? Palette.button.opacity(0.5) : Palette.card)
+                // Keep the flower crisp when picked — a faint tint + a bright blue
+                // ring, not a washed-out fill that dulls the bloom.
+                .fill(count > 0 ? Palette.text.opacity(0.12) : Palette.card)
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(count > 0 ? Palette.text : .clear, lineWidth: 2))
+                    .strokeBorder(count > 0 ? Palette.text : .clear, lineWidth: 2.5))
         )
         .overlay(alignment: .topTrailing) {
             if count > 0 {
+                // Dark number on the blue dot so the count actually reads.
                 Text("\(count)")
-                    .vt(16)
-                    .foregroundStyle(Palette.buttonText)
-                    .frame(width: 22, height: 22)
+                    .vt(17)
+                    .foregroundStyle(Palette.paper)
+                    .frame(width: 24, height: 24)
                     .background(Circle().fill(Palette.text))
-                    .offset(x: 5, y: -5)
+                    .overlay(Circle().strokeBorder(Palette.paper.opacity(0.5), lineWidth: 1.5))
+                    .offset(x: 6, y: -6)
             }
         }
         .overlay(alignment: .topLeading) {
             if spec.inSeason {
                 Text("✦ in season")
                     .vt(12)
-                    .foregroundStyle(Palette.buttonText)
+                    .foregroundStyle(Palette.paper)
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(Capsule().fill(Palette.button))
                     .offset(x: 6, y: 6)
