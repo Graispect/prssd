@@ -31,15 +31,45 @@ enum PosyLayout {
         CGPoint(x: 0.50, y: 0.60),   // bottom
     ]
 
-    /// Greenery rises from the tie and fans out behind the blooms, so every stem
-    /// gathers at the same point — a bunch held in one hand, not scattered sprigs.
+    /// Greenery fans gently behind the blooms — tucked in, not sprawling.
     static let greeneryFan: [(angle: Double, scale: CGFloat)] = [
-        (-44, 1.30), (44, 1.30), (-20, 1.16), (20, 1.16), (0, 1.18),
+        (-30, 1.12), (30, 1.12), (-14, 1.04), (14, 1.04), (0, 1.06),
     ]
 
     static let tie = CGPoint(x: 0.5, y: 0.92)
     static let maxBlooms = 9
-    static let minBlooms = 4
+    static let minBlooms = 1
+}
+
+/// A folded-paper sleeve: flares open with pointed paper tips around the base of
+/// the blooms, cinches at a neck, flares a touch to the cut base.
+private struct WrapPaper: Shape {
+    func path(in r: CGRect) -> Path {
+        let w = r.width, h = r.height, cx = r.midX
+        let rimY = h * 0.565, rimHalf = w * 0.175
+        let neckY = h * 0.745, neckHalf = w * 0.055
+        let baseY = h * 0.99, baseHalf = w * 0.11
+        var p = Path()
+        p.move(to: CGPoint(x: cx - rimHalf, y: rimY))
+        let tips = 3
+        for i in 1...(tips * 2) {
+            let t = CGFloat(i) / CGFloat(tips * 2)
+            let x = (cx - rimHalf) + 2 * rimHalf * t
+            let y = rimY - (i % 2 == 1 ? h * 0.028 : 0)
+            p.addLine(to: CGPoint(x: x, y: y))
+        }
+        p.addQuadCurve(to: CGPoint(x: cx + neckHalf, y: neckY),
+                       control: CGPoint(x: cx + rimHalf * 0.82, y: (rimY + neckY) / 2))
+        p.addQuadCurve(to: CGPoint(x: cx + baseHalf, y: baseY),
+                       control: CGPoint(x: cx + neckHalf * 0.9, y: (neckY + baseY) / 2))
+        p.addLine(to: CGPoint(x: cx - baseHalf, y: baseY))
+        p.addQuadCurve(to: CGPoint(x: cx - neckHalf, y: neckY),
+                       control: CGPoint(x: cx - neckHalf * 0.9, y: (neckY + baseY) / 2))
+        p.addQuadCurve(to: CGPoint(x: cx - rimHalf, y: rimY),
+                       control: CGPoint(x: cx - rimHalf * 0.82, y: (rimY + neckY) / 2))
+        p.closeSubpath()
+        return p
+    }
 }
 
 /// Renders an arranged posy from chosen blooms; greenery is added automatically.
@@ -71,15 +101,18 @@ struct PosyView: View {
             ZStack {
                 greeneryLayer(w: w, h: h)   // fanned behind
                     .opacity(baseEntrance).offset(y: (1 - baseEntrance) * 10)
-                stems(w: w, h: h)           // gathered stalks
+                if showWrap && wrap.hasPaper {   // solid back sheet, behind the flowers
+                    wrapBackView(w: w, h: h).opacity(baseEntrance)
+                }
+                stems(w: w, h: h)           // gathered stalks, over the back paper
                     .opacity(baseEntrance)
-                if showWrap && wrap.hasPaper {   // paper covers stem bottoms
-                    wrapCone(w: w, h: h).opacity(baseEntrance)
+                bloomLayer(w: w, h: h)      // the blooms
+                if showWrap && wrap.hasPaper {   // see-through front flap, over the stems
+                    wrapFrontView(w: w, h: h).opacity(baseEntrance)
                 }
                 if showWrap && ribbon.visible {
                     ribbonTie(w: w, h: h).opacity(baseEntrance)
                 }
-                bloomLayer(w: w, h: h)      // tight cluster in front
             }
             // Pressed & preserved: settles a touch and dries slightly, but keeps
             // its colour — a kept flower, not a drained one.
@@ -164,41 +197,58 @@ struct PosyView: View {
     }
 
     /// A cone of wrapping paper around the gathered stems.
-    private func wrapCone(w: CGFloat, h: CGFloat) -> some View {
+    /// The solid back sheet of the wrap, sitting behind the flowers so they're
+    /// not backed by the bare dark ground — nearly opaque.
+    private func wrapBackView(w: CGFloat, h: CGFloat) -> some View {
         ZStack {
-            // A faint sheet of wrapping paper, low and see-through, so the gathered
-            // green stems read through it instead of the paper stealing the show.
-            Path { path in
-                path.move(to: CGPoint(x: w * 0.37, y: h * 0.72))
-                path.addLine(to: CGPoint(x: w * 0.63, y: h * 0.72))
-                path.addLine(to: CGPoint(x: w * 0.57, y: h * 0.97))
-                path.addLine(to: CGPoint(x: w * 0.43, y: h * 0.97))
-                path.closeSubpath()
-            }
-            .fill(LinearGradient(colors: [wrap.top.opacity(0.30), wrap.bottom.opacity(0.18)],
-                                 startPoint: .top, endPoint: .bottom))
-            // Paper fold lines.
-            Path { path in
-                path.move(to: CGPoint(x: w * 0.48, y: h * 0.74))
-                path.addLine(to: CGPoint(x: w * 0.50, y: h * 0.96))
-                path.move(to: CGPoint(x: w * 0.55, y: h * 0.74))
-                path.addLine(to: CGPoint(x: w * 0.52, y: h * 0.96))
-            }
-            .stroke(Palette.ink.opacity(0.10), lineWidth: 0.8)
+            WrapPaper()
+                .fill(LinearGradient(colors: [wrap.top.opacity(0.92), wrap.bottom.opacity(0.80)],
+                                     startPoint: .top, endPoint: .bottom))
+            // A soft sheen catching the light at the paper's open top.
+            WrapPaper()
+                .fill(LinearGradient(colors: [.white.opacity(0.14), .clear],
+                                     startPoint: .top, endPoint: .center))
+                .blendMode(.softLight)
         }
     }
 
-    private func ribbonTie(w: CGFloat, h: CGFloat) -> some View {
-        let y = h * 0.73
+    /// The see-through front face of the wrap, laid over the lower blooms and
+    /// stems so the flowers read through it — sheer at front, solid at back.
+    private func wrapFrontView(w: CGFloat, h: CGFloat) -> some View {
+        let cx = w * 0.5
         return ZStack {
-            Capsule()
-                .fill(ribbon.band.opacity(0.75))
-                .frame(width: w * 0.26, height: 12)
-                .overlay(Capsule().stroke(Palette.ink.opacity(0.14), lineWidth: 0.6))
-            // Little knot.
-            Circle().fill(ribbon.knot.opacity(0.8)).frame(width: 10, height: 10)
+            WrapPaper()
+                .fill(LinearGradient(colors: [wrap.top.opacity(0.40), wrap.bottom.opacity(0.30)],
+                                     startPoint: .top, endPoint: .bottom))
+            // Pleat creases fanning up from the neck to the paper tips.
+            Path { path in
+                let neck = CGPoint(x: cx, y: h * 0.74)
+                for dx in [-0.11, -0.04, 0.04, 0.11] as [CGFloat] {
+                    path.move(to: neck)
+                    path.addLine(to: CGPoint(x: cx + w * dx, y: h * 0.58))
+                }
+            }
+            .stroke(wrap.bottom.opacity(0.35), lineWidth: 0.8)
         }
-        .rotationEffect(.degrees(-6))
-        .position(x: w * 0.5, y: y)
+    }
+
+    /// A slim ribbon tie at the neck: a thin band, a tiny knot, two thin tails.
+    private func ribbonTie(w: CGFloat, h: CGFloat) -> some View {
+        ZStack {
+            // Two thin tails trailing down from the knot.
+            ForEach([-1.0, 1.0], id: \.self) { s in
+                Capsule().fill(ribbon.band.opacity(0.85))
+                    .frame(width: 3.5, height: h * 0.085)
+                    .rotationEffect(.degrees(9 * s))
+                    .offset(x: CGFloat(s) * 5, y: h * 0.055)
+            }
+            // The slim band wrapping the neck.
+            Capsule().fill(ribbon.band)
+                .frame(width: w * 0.11, height: 6)
+            // A tiny knot.
+            Capsule().fill(ribbon.knot)
+                .frame(width: 6, height: 8)
+        }
+        .position(x: w * 0.5, y: h * 0.745)
     }
 }
