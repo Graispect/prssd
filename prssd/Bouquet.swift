@@ -20,15 +20,15 @@ enum PosyLayout {
     /// placed to nest INSIDE the funnel of paper, not float above a small cone.
     /// Kept to the x 0.28–0.72 band so the paper's rising sides frame the blooms.
     static let bloomSlots: [CGPoint] = [
-        CGPoint(x: 0.50, y: 0.37),   // center
-        CGPoint(x: 0.35, y: 0.35),   // upper-left
-        CGPoint(x: 0.65, y: 0.35),   // upper-right
-        CGPoint(x: 0.42, y: 0.49),   // lower-left
-        CGPoint(x: 0.58, y: 0.49),   // lower-right
-        CGPoint(x: 0.50, y: 0.25),   // crown
-        CGPoint(x: 0.30, y: 0.45),   // left
-        CGPoint(x: 0.70, y: 0.45),   // right
-        CGPoint(x: 0.50, y: 0.54),   // bottom
+        CGPoint(x: 0.50, y: 0.33),   // center
+        CGPoint(x: 0.31, y: 0.35),   // left
+        CGPoint(x: 0.69, y: 0.35),   // right
+        CGPoint(x: 0.40, y: 0.26),   // upper-left
+        CGPoint(x: 0.60, y: 0.26),   // upper-right
+        CGPoint(x: 0.50, y: 0.21),   // crown
+        CGPoint(x: 0.21, y: 0.44),   // far-left, low
+        CGPoint(x: 0.79, y: 0.44),   // far-right, low
+        CGPoint(x: 0.50, y: 0.46),   // center, low
     ]
 
     /// Greenery fans gently behind the blooms — tucked INSIDE the funnel mouth.
@@ -226,7 +226,7 @@ struct PosyView: View {
             // Blooms sized to sit inside the funnel mouth, touching and overlapping
             // gently without spilling past the paper's rising sides. Scales down as
             // more blooms are added so the cluster always fits the wrap.
-            let size: CGFloat = w * 0.31 * bloomSizeScale * (0.88 + wobble(idx, 1) * 0.20)
+            let size: CGFloat = w * 0.25 * bloomSizeScale * (0.88 + wobble(idx, 1) * 0.20)
             let tilt: Double = (wobble(idx, 5) - 0.5) * 20
             let e = bloomEntrance(idx)
             PressedFlowerView(spec: spec, diameter: size)
