@@ -100,43 +100,64 @@ struct CardView: View {
 // MARK: - Editable card (re-renders on keystroke; small subtree only)
 
 private struct CardFields: View {
-    @Bindable var draft: CardDraft
+    let draft: CardDraft
     let paper: Color
     let ink: Color
 
+    // Each row is its OWN view bound to a single property, so a keystroke in a
+    // name re-renders only that one TextField — never the sibling TextEditor
+    // (a wrapped UITextView, costly to rebuild) or the other name field.
     var body: some View {
         Stationery(seal: nil, paper: paper) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 6) {
                     Text("dear").vt(24).foregroundStyle(ink.opacity(0.7))
-                    field($draft.to, "their name")
+                    NameField(text: Bindable(draft).to, placeholder: "their name", ink: ink)
                 }
-                ZStack(alignment: .topLeading) {
-                    if draft.body.isEmpty {
-                        Text("say what you can't fit on a card...")
-                            .vt(20).foregroundStyle(ink.opacity(0.4))
-                            .padding(.top, 8).padding(.leading, 5)
-                    }
-                    TextEditor(text: $draft.body)
-                        .vt(22).foregroundStyle(ink)
-                        .scrollContentBackground(.hidden)
-                        .frame(minHeight: 120)
-                }
+                BodyField(draft: draft, ink: ink)
                 HStack(spacing: 6) {
                     Text("from").vt(24).foregroundStyle(ink.opacity(0.7))
-                    field($draft.from, "your name")
+                    NameField(text: Bindable(draft).from, placeholder: "your name", ink: ink)
                 }
             }
         }
     }
+}
 
-    private func field(_ text: Binding<String>, _ placeholder: String) -> some View {
-        TextField("", text: text, prompt: Text(placeholder).foregroundColor(ink.opacity(0.4)))
+/// A single name line — its own view so typing here touches nothing else.
+private struct NameField: View {
+    @Binding var text: String
+    let placeholder: String
+    let ink: Color
+
+    var body: some View {
+        TextField("", text: $text, prompt: Text(placeholder).foregroundColor(ink.opacity(0.4)))
             .vt(24).foregroundStyle(ink)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
+    }
+}
+
+/// The letter body — isolated so the TextEditor only rebuilds when `body` changes,
+/// not when either name is typed.
+private struct BodyField: View {
+    @Bindable var draft: CardDraft
+    let ink: Color
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if draft.body.isEmpty {
+                Text("say what you can't fit on a card...")
+                    .vt(20).foregroundStyle(ink.opacity(0.4))
+                    .padding(.top, 8).padding(.leading, 5)
+            }
+            TextEditor(text: $draft.body)
+                .vt(22).foregroundStyle(ink)
+                .scrollContentBackground(.hidden)
+                .frame(minHeight: 120)
+        }
     }
 }
 
@@ -239,7 +260,9 @@ private struct CardBouquetPreview: View, Equatable {
     var body: some View {
         Group {
             if let snapshot {
-                Image(uiImage: snapshot).resizable().interpolation(.high)
+                // .medium stays smooth but is far cheaper than .high to resample
+                // during the keyboard slide.
+                Image(uiImage: snapshot).resizable().interpolation(.medium)
                     .scaledToFit()
             } else {
                 live   // first frame only, until the bitmap is ready
