@@ -21,15 +21,15 @@ enum PosyLayout {
     /// Kept to the x 0.28–0.72 band so the paper's rising sides frame the blooms.
     /// Hand-placed fan for small posies (1–9) — the looser, stems-visible look.
     static let handSlots: [CGPoint] = [
-        CGPoint(x: 0.50, y: 0.33),   // center
-        CGPoint(x: 0.31, y: 0.35),   // left
-        CGPoint(x: 0.69, y: 0.35),   // right
-        CGPoint(x: 0.40, y: 0.26),   // upper-left
-        CGPoint(x: 0.60, y: 0.26),   // upper-right
-        CGPoint(x: 0.50, y: 0.21),   // crown
-        CGPoint(x: 0.21, y: 0.44),   // far-left, low
-        CGPoint(x: 0.79, y: 0.44),   // far-right, low
-        CGPoint(x: 0.50, y: 0.46),   // center, low
+        CGPoint(x: 0.50, y: 0.35),   // center
+        CGPoint(x: 0.38, y: 0.36),   // left
+        CGPoint(x: 0.62, y: 0.36),   // right
+        CGPoint(x: 0.43, y: 0.29),   // upper-left
+        CGPoint(x: 0.57, y: 0.29),   // upper-right
+        CGPoint(x: 0.50, y: 0.26),   // crown
+        CGPoint(x: 0.33, y: 0.44),   // lower-left
+        CGPoint(x: 0.67, y: 0.44),   // lower-right
+        CGPoint(x: 0.50, y: 0.45),   // center, low
     ]
 
     /// Where bloom `i` sits for a bouquet of `count`. Up to 9 uses the hand fan;
@@ -42,13 +42,13 @@ enum PosyLayout {
         let frac = (Double(i) + 0.5) / Double(count)
         let r = sqrt(frac)              // even area packing: dense core, sparse edge
         let a = Double(i) * golden
-        return CGPoint(x: 0.5 + r * cos(a) * 0.30,
-                       y: 0.33 + r * sin(a) * 0.185)
+        return CGPoint(x: 0.5 + r * cos(a) * 0.22,
+                       y: 0.34 + r * sin(a) * 0.155)
     }
 
     /// Greenery fans gently behind the blooms — tucked INSIDE the funnel mouth.
     static let greeneryFan: [(angle: Double, scale: CGFloat)] = [
-        (-24, 0.96), (24, 0.96), (-11, 0.90), (11, 0.90), (0, 0.92),
+        (-15, 0.92), (15, 0.92), (-7, 0.88), (7, 0.88), (0, 0.90),
     ]
 
     /// The gathered neck, where stems cinch and the ribbon ties — on the cone's
