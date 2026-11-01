@@ -217,18 +217,46 @@ private struct ActivityView: UIViewControllerRepresentable {
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }
 
-/// The bouquet preview on the card screen, made Equatable so SwiftUI skips
-/// re-rendering it while the card text changes.
+/// The bouquet preview on the card screen. The bouquet never changes while the
+/// card is written, so it's rendered to a SINGLE flat bitmap once, on appear —
+/// otherwise its vector stack (stems, greenery, a soft-light-blended wrap) would
+/// re-rasterise on every frame of the keyboard slide, stalling the screen the
+/// instant a field is tapped.
 private struct CardBouquetPreview: View, Equatable {
     let bloomIDs: [String]
     let greens: Bool
     let wrapID: String
     let ribbonID: String
 
-    var body: some View {
+    @State private var snapshot: UIImage?
+    private let height: CGFloat = 200
+
+    private var live: PosyView {
         PosyView(blooms: bloomIDs.compactMap(FlowerCatalog.byID), greens: greens,
                  wrap: Wraps.byID(wrapID), ribbon: Ribbons.byID(ribbonID))
-            .frame(maxWidth: 420, minHeight: 200, maxHeight: 200)
+    }
+
+    var body: some View {
+        Group {
+            if let snapshot {
+                Image(uiImage: snapshot).resizable().interpolation(.high)
+                    .scaledToFit()
+            } else {
+                live   // first frame only, until the bitmap is ready
+            }
+        }
+        .frame(maxWidth: 420, minHeight: height, maxHeight: height)
+        .onAppear(perform: rasterize)
+    }
+
+    /// Flatten the whole arrangement to one image sized to how it's shown.
+    private func rasterize() {
+        guard snapshot == nil else { return }
+        let w = min(UIScreen.main.bounds.width - 40, 420)
+        let renderer = ImageRenderer(content:
+            live.frame(width: w, height: height).environment(\.colorScheme, .dark))
+        renderer.scale = min(UIScreen.main.scale, 2)
+        snapshot = renderer.uiImage
     }
 
     static func == (a: CardBouquetPreview, b: CardBouquetPreview) -> Bool {
