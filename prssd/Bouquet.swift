@@ -107,7 +107,9 @@ struct PosyView: View {
                 greeneryLayer(w: w, h: h)   // fanned behind
                     .opacity(baseEntrance).offset(y: (1 - baseEntrance) * 10)
                 if showWrap && wrap.hasPaper {   // solid back sheet, behind the flowers
-                    wrapBackView(w: w, h: h).opacity(baseEntrance)
+                    wrapBackView(w: w, h: h)
+                        .scaleEffect(wrapScale, anchor: UnitPoint(x: 0.5, y: 0.78))
+                        .opacity(baseEntrance)
                 }
                 stemTails(w: w, h: h)       // cut stem ends gathered below the tie
                     .opacity(baseEntrance)
@@ -115,7 +117,9 @@ struct PosyView: View {
                     .opacity(baseEntrance)
                 bloomLayer(w: w, h: h)      // the blooms
                 if showWrap && wrap.hasPaper {   // see-through front flap, over the stems
-                    wrapFrontView(w: w, h: h).opacity(baseEntrance)
+                    wrapFrontView(w: w, h: h)
+                        .scaleEffect(wrapScale, anchor: UnitPoint(x: 0.5, y: 0.78))
+                        .opacity(baseEntrance)
                 }
                 if showWrap && ribbon.visible {
                     ribbonTie(w: w, h: h).opacity(baseEntrance)
@@ -145,6 +149,10 @@ struct PosyView: View {
         return 1 - pow(1 - c, 3)                  // easeOutCubic
     }
 
+
+    /// The wrap paper is drawn a notch smaller than its layout box so it sits
+    /// snug behind the blooms without crowding them.
+    private var wrapScale: CGFloat { 0.95 }
 
     private var placed: [FlowerSpec] { Array(blooms.prefix(PosyLayout.maxBlooms)) }
 
