@@ -12,6 +12,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 /// The card's text, isolated so only the views that read it re-render on a keystroke.
 @Observable final class CardDraft {
@@ -113,17 +114,11 @@ private struct CardFields: View {
                 ZStack(alignment: .topLeading) {
                     if draft.body.isEmpty {
                         Text("say what you can't fit on a card...")
-                            .font(editorFont).foregroundStyle(ink.opacity(0.4))
+                            .vt(20).foregroundStyle(ink.opacity(0.4))
                             .padding(.top, 8).padding(.leading, 5)
                     }
-                    // The live editor uses a system monospaced font, NOT the VT323
-                    // bitmap font: a bitmap font forces a full glyph re-layout on
-                    // every keystroke, which blocks the main thread while typing.
-                    // The pixel font stays everywhere else in the app.
                     TextEditor(text: $draft.body)
-                        .font(editorFont).foregroundStyle(ink)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
+                        .vt(22).foregroundStyle(ink)
                         .scrollContentBackground(.hidden)
                         .frame(minHeight: 120)
                 }
@@ -137,16 +132,12 @@ private struct CardFields: View {
 
     private func field(_ text: Binding<String>, _ placeholder: String) -> some View {
         TextField("", text: text, prompt: Text(placeholder).foregroundColor(ink.opacity(0.4)))
-            .font(editorFont).foregroundStyle(ink)
+            .vt(24).foregroundStyle(ink)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
     }
-
-    /// Live-editing font: a system monospaced face. Fast to lay out per keystroke,
-    /// still mechanical/typewriter in feel to sit beside the pixel type.
-    private var editorFont: Font { .system(size: 19, weight: .medium, design: .monospaced) }
 }
 
 // MARK: - Send bar (reads the draft; its own small view)
@@ -161,30 +152,38 @@ private struct CardSendBar: View {
     let inkID: String
     @Environment(Garden.self) private var garden
 
-    private var posy: Posy {
-        Posy(blooms: bloomIDs,
-             to: draft.to.trimmingCharacters(in: .whitespaces),
-             body: draft.body,
-             from: draft.from.trimmingCharacters(in: .whitespaces),
-             greens: greens, wrap: wrapID, ribbon: ribbonID,
-             paper: paperID, ink: inkID)
+    /// The link to share, built ONLY when the user taps send. Setting it presents
+    /// the share sheet. Nothing here reads draft.body, so typing the letter never
+    /// re-renders this bar or re-encodes the link.
+    @State private var share: ShareURL?
+
+    // NOTE: this reads only to/from — NOT body — so a keystroke in the letter
+    // leaves the send bar untouched.
+    private var canSend: Bool {
+        !draft.to.trimmingCharacters(in: .whitespaces).isEmpty
+            && !draft.from.trimmingCharacters(in: .whitespaces).isEmpty
     }
-    private var canSend: Bool { !draft.to.isEmpty && !draft.from.isEmpty }
 
     var body: some View {
         Group {
             if canSend {
-                ShareLink(item: PosyCodec.link(for: posy)) {
-                    sendLabel("send this bouquet", filled: true)
-                }
-                .buttonStyle(.plain)
-                .simultaneousGesture(TapGesture().onEnded {
+                Button {
+                    let posy = Posy(blooms: bloomIDs,
+                                    to: draft.to.trimmingCharacters(in: .whitespaces),
+                                    body: draft.body,
+                                    from: draft.from.trimmingCharacters(in: .whitespaces),
+                                    greens: greens, wrap: wrapID, ribbon: ribbonID,
+                                    paper: paperID, ink: inkID)
                     if !draft.sent {
                         Haptics.sent()
                         garden.press(posy, received: false)
                         draft.sent = true
                     }
-                })
+                    share = ShareURL(url: PosyCodec.link(for: posy))
+                } label: {
+                    sendLabel("send this bouquet", filled: true)
+                }
+                .buttonStyle(.plain)
             } else {
                 sendLabel("add their name & yours", filled: false)
             }
@@ -192,6 +191,7 @@ private struct CardSendBar: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(Palette.paper)
+        .sheet(item: $share) { ActivityView(items: [$0.url]) }
     }
 
     private func sendLabel(_ text: String, filled: Bool) -> some View {
@@ -200,6 +200,21 @@ private struct CardSendBar: View {
             .foregroundStyle(filled ? Palette.buttonText : Palette.textSoft)
             .prssdButton(filled: filled, height: 54)
     }
+}
+
+/// Identifiable wrapper so a built link can drive `.sheet(item:)`.
+private struct ShareURL: Identifiable {
+    let url: URL
+    var id: String { url.absoluteString }
+}
+
+/// A plain UIActivityViewController, presented only after the link is built on tap.
+private struct ActivityView: UIViewControllerRepresentable {
+    let items: [Any]
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }
 
 /// The bouquet preview on the card screen, made Equatable so SwiftUI skips
