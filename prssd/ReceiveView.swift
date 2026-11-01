@@ -117,9 +117,7 @@ struct ReceiveView: View {
         Text(text)
             .vt(24)
             .foregroundStyle(filled ? Palette.buttonText : Palette.textSoft)
-            .frame(maxWidth: .infinity)
-            .frame(height: 54)
-            .background(RoundedRectangle(cornerRadius: 14).fill(filled ? Palette.button : Palette.card))
+            .prssdButton(filled: filled, height: 54)
     }
 }
 
@@ -176,6 +174,7 @@ struct ReplyView: View {
             Group {
                 if canSend {
                     ShareLink(item: link) { sendLabel("send your letter back", filled: true) }
+                        .buttonStyle(.plain)
                         .simultaneousGesture(TapGesture().onEnded {
                             if !sent { Haptics.sent(); garden.press(reply, received: false); sent = true }
                         })
@@ -192,8 +191,7 @@ struct ReplyView: View {
         Text(text)
             .vt(26)
             .foregroundStyle(filled ? Palette.buttonText : Palette.textSoft)
-            .frame(maxWidth: .infinity).frame(height: 54)
-            .background(RoundedRectangle(cornerRadius: 14).fill(filled ? Palette.button : Palette.card))
+            .prssdButton(filled: filled, height: 54)
     }
 }
 
@@ -236,9 +234,9 @@ struct PasteSheet: View {
                 } label: {
                     Text("open it")
                         .vt(24).foregroundStyle(Palette.buttonText)
-                        .frame(maxWidth: .infinity).frame(height: 54)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Palette.button))
+                        .prssdButton(filled: true, height: 54)
                 }
+                .buttonStyle(.plain)
                 Spacer()
             }
             .padding(24)

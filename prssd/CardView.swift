@@ -137,6 +137,7 @@ struct CardView: View {
                 ShareLink(item: link) {
                     sendLabel(text: "send this bouquet", filled: true)
                 }
+                .buttonStyle(.plain)
                 .simultaneousGesture(TapGesture().onEnded {
                     if !sent {
                         Haptics.sent()
@@ -157,9 +158,7 @@ struct CardView: View {
         Text(text)
             .vt(26)
             .foregroundStyle(filled ? Palette.buttonText : Palette.textSoft)
-            .frame(maxWidth: .infinity)
-            .frame(height: 54)
-            .background(RoundedRectangle(cornerRadius: 14).fill(filled ? Palette.button : Palette.card))
+            .prssdButton(filled: filled, height: 54)
     }
 }
 

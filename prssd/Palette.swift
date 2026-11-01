@@ -55,9 +55,9 @@ enum Palette {
     static let text       = hex(0x4A6AF0)
     /// Muted type (captions, meanings) — a softer blue, still readable on dark.
     static let textSoft   = hex(0x7079C4)
-    /// Buttons — mk's periwinkle.
+    /// Buttons — mk's periwinkle, with the same blue type as everywhere else.
     static let button     = hex(0x7F7FFF)
-    static let buttonText = hex(0xFFFFFF)
+    static let buttonText = hex(0x4A6AF0)
 
     /// Dark linework for the botanical flowers (kept dark, not blue).
     static let ink        = hex(0x2A2F3A)
@@ -94,4 +94,22 @@ private struct VTText: ViewModifier {
 extension View {
     /// VT323, emphasised bold, lowercased — auto-scaled down on iPhone.
     func vt(_ size: CGFloat) -> some View { modifier(VTText(size: size)) }
+
+    /// The house button shape: one clean rounded pill. Primary is a filled
+    /// periwinkle; secondary is a quiet outline on the dark ground — no heavy
+    /// grey fills.
+    func prssdButton(filled: Bool, height: CGFloat = 56) -> some View {
+        self
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(filled ? Palette.button : Color.clear)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Palette.edge, lineWidth: filled ? 0 : 1.3)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
 }

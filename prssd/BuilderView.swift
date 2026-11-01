@@ -190,11 +190,9 @@ struct BuilderView: View {
                 Text(canContinue ? "tie it & write the card" : "pick \(max(0, PosyLayout.minBlooms - picked.count)) more")
                     .vt(26)
                     .foregroundStyle(canContinue ? Palette.buttonText : Palette.textSoft)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 54)
-                    .background(RoundedRectangle(cornerRadius: 14)
-                        .fill(canContinue ? Palette.button : Palette.card))
+                    .prssdButton(filled: canContinue, height: 54)
             }
+            .buttonStyle(.plain)
             .disabled(!canContinue)
         }
         .padding(.horizontal, 16)

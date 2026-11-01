@@ -38,6 +38,7 @@ struct ContentView: View {
             .navigationDestination(item: $incoming) { ReceiveView(posy: $0.posy) }
         }
         .tint(Palette.text)
+        .buttonStyle(.plain)   // our buttons draw their own shape — no iOS 26 glass
         .environment(garden)
         .sheet(isPresented: $showPaste) {
             PasteSheet { posy in incoming = IncomingBouquet(posy: posy) }
@@ -76,9 +77,7 @@ struct ContentView: View {
         Text(text)
             .vt(26)
             .foregroundStyle(filled ? Palette.buttonText : Palette.text)
-            .frame(maxWidth: .infinity)
-            .frame(height: filled ? 56 : 50)
-            .background(RoundedRectangle(cornerRadius: 16).fill(filled ? Palette.button : Palette.card))
+            .prssdButton(filled: filled)
     }
 
     private var gardenSection: some View {
