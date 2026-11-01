@@ -1051,9 +1051,9 @@ enum FlowerCatalog {
         isGreenery: true)
 
     static let blooms: [FlowerSpec] = [
-        sunflower, babysBreath, daisy, lily, lavender, cherryBlossom, aster,
-        forgetMeNot, hydrangea, iris, wisteria, bluebell, statice, whiteRose, delphinium,
-        anemone, crocus, snowdrop, clematis
+        sunflower, babysBreath, daisy, lily, cherryBlossom, aster,
+        forgetMeNot, hydrangea, iris, statice, whiteRose,
+        anemone, crocus, clematis
     ]
     static let greenery: [FlowerSpec] = [eucalyptus, dustyMiller, thistle]
     static let all: [FlowerSpec] = blooms + greenery
