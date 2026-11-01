@@ -36,42 +36,42 @@ enum PosyLayout {
         (-24, 0.96), (24, 0.96), (-11, 0.90), (11, 0.90), (0, 0.92),
     ]
 
-    /// The gathered neck, where stems cinch and the ribbon ties — high up, at the
-    /// funnel's throat, so a good length of stem shows through the sheer front.
-    static let tie = CGPoint(x: 0.5, y: 0.84)
+    /// The gathered neck, where stems cinch and the ribbon ties — on the cone's
+    /// lower taper, so a good length of stem shows through the sheer front.
+    static let tie = CGPoint(x: 0.5, y: 0.78)
     static let maxBlooms = 9
     static let minBlooms = 1
 }
 
-/// A wide funnel of wrapping paper: the mouth opens high and nearly full-width so
-/// the paper rises up the SIDES of the bloom cluster (flowers sit inside it), then
-/// sweeps in to a cinched throat and a small cut base. Soft pointed tips at the rim.
+/// A cone of wrapping paper: the mouth opens high and wide so the paper rises up
+/// the SIDES of the bloom cluster (flowers sit inside it), then the sides curve
+/// CONCAVELY in to a soft, narrow gathered point — paper cinched round the stems,
+/// NOT a flared glass foot. Soft torn tips along the open rim.
 private struct WrapPaper: Shape {
     func path(in r: CGRect) -> Path {
         let w = r.width, h = r.height, cx = r.midX
-        let rimY = h * 0.30, rimHalf = w * 0.45      // wide, high mouth
-        let neckY = h * 0.82, neckHalf = w * 0.05    // cinched throat
-        let baseY = h * 0.985, baseHalf = w * 0.12   // small cut base
+        let rimY = h * 0.34, rimHalf = w * 0.31      // mouth hugs the cluster
+        let baseY = h * 0.92, baseHalf = w * 0.035   // narrow gathered point
         var p = Path()
         p.move(to: CGPoint(x: cx - rimHalf, y: rimY))
-        // Soft zigzag tips along the open rim.
+        // Soft torn tips along the open rim.
         let tips = 4
         for i in 1...(tips * 2) {
             let t = CGFloat(i) / CGFloat(tips * 2)
             let x = (cx - rimHalf) + 2 * rimHalf * t
-            let y = rimY - (i % 2 == 1 ? h * 0.025 : 0)
+            let y = rimY - (i % 2 == 1 ? h * 0.022 : 0)
             p.addLine(to: CGPoint(x: x, y: y))
         }
-        // Right side: rim corner sweeps down and in to the throat, then to base.
-        p.addQuadCurve(to: CGPoint(x: cx + neckHalf, y: neckY),
-                       control: CGPoint(x: cx + rimHalf * 0.74, y: (rimY + neckY) / 2))
+        // Right side curves concavely down to the narrow base (control pulled
+        // inward, low, so the silhouette tucks in like paper — no goblet waist).
         p.addQuadCurve(to: CGPoint(x: cx + baseHalf, y: baseY),
-                       control: CGPoint(x: cx + neckHalf * 0.9, y: (neckY + baseY) / 2))
-        p.addLine(to: CGPoint(x: cx - baseHalf, y: baseY))
-        p.addQuadCurve(to: CGPoint(x: cx - neckHalf, y: neckY),
-                       control: CGPoint(x: cx - neckHalf * 0.9, y: (neckY + baseY) / 2))
+                       control: CGPoint(x: cx + rimHalf * 0.30, y: h * 0.74))
+        // Rounded gathered bottom.
+        p.addQuadCurve(to: CGPoint(x: cx - baseHalf, y: baseY),
+                       control: CGPoint(x: cx, y: baseY + h * 0.015))
+        // Left side back up to the rim.
         p.addQuadCurve(to: CGPoint(x: cx - rimHalf, y: rimY),
-                       control: CGPoint(x: cx - rimHalf * 0.74, y: (rimY + neckY) / 2))
+                       control: CGPoint(x: cx - rimHalf * 0.30, y: h * 0.74))
         p.closeSubpath()
         return p
     }
@@ -229,15 +229,16 @@ struct PosyView: View {
             WrapPaper()
                 .fill(LinearGradient(colors: [.clear, .clear, wrap.bottom.opacity(0.18)],
                                      startPoint: .top, endPoint: .bottom))
-            // Pleat creases fanning up from the throat.
+            // Fold creases fanning up from the gathered point — these sell "folded
+            // paper" over "glass": a central crease plus angled pleats to the rim.
             Path { path in
-                let neck = CGPoint(x: cx, y: h * 0.80)
-                for dx in [-0.16, -0.06, 0.06, 0.16] as [CGFloat] {
-                    path.move(to: neck)
-                    path.addLine(to: CGPoint(x: cx + w * dx, y: h * 0.52))
+                let gather = CGPoint(x: cx, y: h * 0.78)
+                for dx in [-0.22, -0.10, 0.0, 0.10, 0.22] as [CGFloat] {
+                    path.move(to: gather)
+                    path.addLine(to: CGPoint(x: cx + w * dx, y: h * 0.40))
                 }
             }
-            .stroke(wrap.bottom.opacity(0.30), lineWidth: 0.8)
+            .stroke(wrap.bottom.opacity(0.38), lineWidth: 0.9)
         }
     }
 
