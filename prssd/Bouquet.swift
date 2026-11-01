@@ -19,7 +19,8 @@ enum PosyLayout {
     /// Bloom slots in fill order (unit coords) — a gathered cluster sized and
     /// placed to nest INSIDE the funnel of paper, not float above a small cone.
     /// Kept to the x 0.28–0.72 band so the paper's rising sides frame the blooms.
-    static let bloomSlots: [CGPoint] = [
+    /// Hand-placed fan for small posies (1–9) — the looser, stems-visible look.
+    static let handSlots: [CGPoint] = [
         CGPoint(x: 0.50, y: 0.33),   // center
         CGPoint(x: 0.31, y: 0.35),   // left
         CGPoint(x: 0.69, y: 0.35),   // right
@@ -31,6 +32,20 @@ enum PosyLayout {
         CGPoint(x: 0.50, y: 0.46),   // center, low
     ]
 
+    /// Where bloom `i` sits for a bouquet of `count`. Up to 9 uses the hand fan;
+    /// above that, blooms pack into an organic dome (a golden-angle phyllotaxis
+    /// spiral) so any number up to the max arranges evenly without crowding one
+    /// spot. The dome sits high so stems still gather to the tie below.
+    static func slot(_ i: Int, count: Int) -> CGPoint {
+        if count <= handSlots.count { return handSlots[min(i, handSlots.count - 1)] }
+        let golden = 2.399963           // 137.5° in radians
+        let frac = (Double(i) + 0.5) / Double(count)
+        let r = sqrt(frac)              // even area packing: dense core, sparse edge
+        let a = Double(i) * golden
+        return CGPoint(x: 0.5 + r * cos(a) * 0.30,
+                       y: 0.33 + r * sin(a) * 0.185)
+    }
+
     /// Greenery fans gently behind the blooms — tucked INSIDE the funnel mouth.
     static let greeneryFan: [(angle: Double, scale: CGFloat)] = [
         (-24, 0.96), (24, 0.96), (-11, 0.90), (11, 0.90), (0, 0.92),
@@ -39,7 +54,7 @@ enum PosyLayout {
     /// The gathered neck, where stems cinch and the ribbon ties — on the cone's
     /// lower taper, so a good length of stem shows through the sheer front.
     static let tie = CGPoint(x: 0.5, y: 0.68)
-    static let maxBlooms = 9
+    static let maxBlooms = 31
     static let minBlooms = 1
 }
 
@@ -157,8 +172,9 @@ struct PosyView: View {
 
     private func stems(w: CGFloat, h: CGFloat) -> some View {
         let tie = point(PosyLayout.tie, w, h)
+        let count = placed.count
         return ForEach(Array(placed.enumerated()), id: \.offset) { idx, _ in
-            let p = point(PosyLayout.bloomSlots[idx], w, h)
+            let p = point(PosyLayout.slot(idx, count: count), w, h)
             // Gather the stalks tightly: pull the control point most of the way to
             // the tie so they bundle into a slim neck, like a fist round the stems.
             let ctrlX: CGFloat = tie.x + (p.x - tie.x) * 0.10 + (wobble(idx, 2) - 0.5) * 4
@@ -218,7 +234,7 @@ struct PosyView: View {
     /// while a full nine still tucks inside the wrap instead of spilling over.
     private var bloomSizeScale: CGFloat {
         let n = CGFloat(placed.count)
-        return min(1.18, max(0.72, 1.0 + 0.05 * (5 - n)))
+        return min(1.18, max(0.36, 1.0 + 0.045 * (5 - n)))
     }
 
     private func bloomLayer(w: CGFloat, h: CGFloat) -> some View {
@@ -234,7 +250,7 @@ struct PosyView: View {
                 .rotationEffect(.degrees(tilt))
                 .scaleEffect(0.3 + 0.7 * e)
                 .opacity(e)
-                .position(point(PosyLayout.bloomSlots[idx], w, h))
+                .position(point(PosyLayout.slot(idx, count: placed.count), w, h))
         }
     }
 
