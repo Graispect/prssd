@@ -183,11 +183,13 @@ struct PosyView: View {
                 path.move(to: p)
                 path.addQuadCurve(to: tie, control: CGPoint(x: ctrlX, y: ctrlY))
             }
-            // Dark edge, green body, and a lit centre line — a rounded stem.
+            // Dark edge, green body, and a lit centre line — a rounded stem. Width
+            // tracks the bloom size so stems stay proportional in a full bouquet.
+            let sw = bloomSizeScale
             ZStack {
-                stem.stroke(Bloom.leafDeep, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                stem.stroke(Bloom.stemGreen, style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
-                stem.stroke(Bloom.leafGreen.opacity(0.6), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                stem.stroke(Bloom.leafDeep, style: StrokeStyle(lineWidth: 7 * sw, lineCap: .round))
+                stem.stroke(Bloom.stemGreen, style: StrokeStyle(lineWidth: 4.8 * sw, lineCap: .round))
+                stem.stroke(Bloom.leafGreen.opacity(0.6), style: StrokeStyle(lineWidth: 1.8 * sw, lineCap: .round))
             }
         }
     }
@@ -207,10 +209,13 @@ struct PosyView: View {
                 p.addQuadCurve(to: end,
                                control: CGPoint(x: tie.x + w * dx * 0.4, y: (tie.y + endY) / 2))
             }
+            // The bundle stays a touch chunkier than a single stalk (it's many
+            // gathered) but still eases thinner as the blooms shrink.
+            let sw = max(0.7, bloomSizeScale)
             ZStack {
-                stem.stroke(Bloom.leafDeep, style: StrokeStyle(lineWidth: 7, lineCap: .round))
-                stem.stroke(Bloom.stemGreen, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
-                stem.stroke(Bloom.leafGreen.opacity(0.6), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+                stem.stroke(Bloom.leafDeep, style: StrokeStyle(lineWidth: 7 * sw, lineCap: .round))
+                stem.stroke(Bloom.stemGreen, style: StrokeStyle(lineWidth: 4.5 * sw, lineCap: .round))
+                stem.stroke(Bloom.leafGreen.opacity(0.6), style: StrokeStyle(lineWidth: 1.6 * sw, lineCap: .round))
             }
         }
     }
