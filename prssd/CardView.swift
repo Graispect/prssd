@@ -156,7 +156,13 @@ private struct BodyField: View {
             TextEditor(text: $draft.body)
                 .vt(22).foregroundStyle(ink)
                 .scrollContentBackground(.hidden)
-                .frame(minHeight: 120)
+                // FIXED height, not minHeight: a TextEditor is a UITextView (its
+                // own scroll view). With a flexible height, nesting it in the
+                // outer ScrollView makes UIKit re-measure its intrinsic size on
+                // every layout pass — which the keyboard triggers constantly,
+                // dragging down even the plain name fields. A fixed frame lets it
+                // scroll internally and stops the re-measurement entirely.
+                .frame(height: 150)
         }
     }
 }
@@ -269,7 +275,12 @@ private struct CardBouquetPreview: View, Equatable {
             }
         }
         .frame(maxWidth: 420, minHeight: height, maxHeight: height)
-        .onAppear(perform: rasterize)
+        .onAppear {
+            // Defer the one synchronous ImageRenderer pass off the push
+            // transition / first keyboard raise — it shows the live vector for a
+            // frame, then swaps to the flat bitmap once it's ready.
+            DispatchQueue.main.async { rasterize() }
+        }
     }
 
     /// Flatten the whole arrangement to one image sized to how it's shown.
