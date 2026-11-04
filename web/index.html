@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>prssd — press a bouquet</title>
+<meta name="description" content="build a pressed digital bouquet and send it as a link. made with prssd · graispect.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* icon-matched dark theme (mirrors Palette.swift in the 1.2 app):
+     near-black ground, electric cornflower-blue type, muted-lavender buttons
+     with a blue label, neon scribble accents from the app icon. */
+  :root{
+    --bg:#1b1a1e; --card:#27262b; --edge:#3c3a40;
+    --text:#4a6af0; --soft:#7079c4; --btn:#a6a8c6; --btnlabel:#4a6af0;
+    --neonBlue:#3e6bff; --neonViolet:#7e5be6; --neonPink:#f0247a; --neonGreen:#43c843;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; font-family:'VT323',monospace; }
+  html,body{ background:var(--bg); }
+  body{ font-family:'VT323',monospace; color:var(--text); text-transform:lowercase;
+        min-height:100vh; display:flex; flex-direction:column; align-items:center;
+        padding:24px 18px 60px; -webkit-font-smoothing:none; }
+  .wrap{ width:100%; max-width:480px; }
+  h1{ font-size:56px; font-weight:400; text-align:center; letter-spacing:1px; }
+  .scribble{ display:block; margin:2px auto 0; }
+  .tag{ text-align:center; font-size:22px; color:var(--soft); margin-bottom:8px; }
+  svg{ display:block; width:100%; height:auto; }
+
+  /* ---- receiver card (stationery: paper fill + ink text, set inline) ---- */
+  .card{ border-radius:16px; padding:18px; margin-top:14px; font-size:24px;
+         border:1px solid rgba(0,0,0,.14); }
+  .card .body{ margin:8px 0; white-space:pre-wrap; }
+  .card .from{ text-align:right; }
+  .cta{ display:block; text-align:center; text-decoration:none; color:var(--btnlabel);
+        background:var(--btn); border:none; width:100%; cursor:pointer; font-family:inherit;
+        text-transform:lowercase; border-radius:16px; padding:14px; font-size:26px; margin-top:20px; }
+  .cta.ghost{ background:transparent; color:var(--soft); border:1px solid var(--edge); }
+  .cta[disabled]{ opacity:.4; cursor:default; }
+  .empty{ text-align:center; font-size:24px; color:var(--soft); margin-top:40px; }
+  .credit{ text-align:center; font-size:16px; color:var(--soft); margin-top:22px; }
+
+  /* ---- builder ---- */
+  .preview{ min-height:80px; }
+  .section-label{ font-size:20px; color:var(--soft); margin:18px 0 6px; }
+  .count{ text-align:center; font-size:20px; color:var(--soft); margin-top:6px; }
+  .picked{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:8px; min-height:8px; }
+  .chip{ background:var(--card); border:1px solid var(--edge); color:var(--text); font-family:inherit;
+         text-transform:lowercase; border-radius:999px; padding:6px 12px; font-size:18px; cursor:pointer; }
+  .chip:after{ content:" ×"; color:var(--soft); }
+  .gallery{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:8px; }
+  .thumb{ position:relative; background:var(--card); border:1px solid transparent; border-radius:14px;
+          padding:8px 6px 4px; cursor:pointer; display:flex; flex-direction:column; align-items:center; }
+  .thumb:active{ border-color:var(--text); }
+  .thumb svg{ width:74px; height:74px; }
+  .thumb span{ font-size:16px; color:var(--text); margin-top:2px; line-height:1; text-align:center; }
+  .badge{ position:absolute; top:5px; left:5px; background:var(--neonGreen); color:#1b1a1e;
+          border-radius:999px; font-size:13px; padding:0 7px; line-height:18px; }
+  .dress{ display:flex; flex-direction:column; gap:7px; margin-top:8px; }
+  .swrow{ display:flex; align-items:center; gap:10px; }
+  .swrow .lbl{ width:54px; flex:none; font-size:16px; color:var(--soft); }
+  .sw{ width:26px; height:26px; border-radius:999px; border:1px solid rgba(255,255,255,.14);
+       cursor:pointer; position:relative; flex:none; }
+  .sw.sel{ box-shadow:0 0 0 3px var(--text); }
+  .sw.slash:after{ content:""; position:absolute; left:3px; right:3px; top:50%; height:1.5px;
+       background:var(--soft); transform:rotate(-45deg); }
+  .form{ margin-top:6px; }
+  .form input, .form textarea{ width:100%; background:var(--card); border:1px solid var(--edge);
+        border-radius:12px; color:var(--text); font-family:inherit; text-transform:lowercase;
+        font-size:22px; padding:12px 14px; margin-top:8px; resize:none; }
+  .form textarea{ min-height:88px; }
+  .form input::placeholder, .form textarea::placeholder{ color:var(--soft); opacity:.7; }
+  .toggle{ display:flex; align-items:center; justify-content:space-between; background:var(--card);
+        border-radius:12px; padding:12px 14px; margin-top:12px; font-size:22px; }
+  .toggle button{ background:var(--btn); color:var(--btnlabel); border:none; font-family:inherit;
+        text-transform:lowercase; border-radius:10px; padding:6px 14px; font-size:20px; cursor:pointer; }
+  .linkout{ background:var(--card); border-radius:12px; padding:14px; margin-top:14px; font-size:18px;
+        word-break:break-all; display:none; }
+  .linkout.show{ display:block; }
+  .linkout .lbl{ color:var(--soft); font-size:18px; margin-bottom:6px; }
+  .hr{ height:1px; background:var(--edge); margin:26px 0 4px; opacity:.7; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <h1>prssd</h1>
+  <div id="scribble"></div>
+  <div class="tag" id="tag">press a bouquet · send a link</div>
+  <div id="content"></div>
+</div>
+
+<script>
+// both the app and this page point bouquet links at graispect.com/prssd/#<payload>.
+const APP_STORE_URL="https://apps.apple.com/us/developer/graispect-llc/id1850133589";
+const INK="#2a2f3a";
+const NAT=190; // natural drawn diameter of a flower, used to scale into the bouquet
+const C={
+  white:"#f6f8fb", whiteEdge:"#d9dfe8", cream:"#f5f0e3",
+  paleBlue:"#c2d3e9", skyBlue:"#8bb0de", skyDeep:"#658bc4",
+  trueBlue:"#5a7bc7", trueDeep:"#3e5ca7", lilac:"#afa1d8",
+  purple:"#8b76c4", purpleDeep:"#6d5aa5", blush:"#f1dae0",
+  pink:"#e5b7c6", pinkDeep:"#d498ad", leaf:"#8aa396", leafDeep:"#6c8579",
+  leafGreen:"#8aa396", silver:"#c4cac6", silverDeep:"#a3aba6", stem:"#738578",
+  gold:"#f6ca3c", goldDeep:"#d9a328", sunDisc:"#8b652e", sunDiscDeep:"#523c1b",
+  yolk:"#f2cf5c", yolkDeep:"#d4aa37", sage:"#96a392"
+};
+let GID=0; const gid=()=>"g"+(GID++);
+function rgba(hex,a){ hex=hex.replace("#",""); const r=parseInt(hex.slice(0,2),16),
+  g=parseInt(hex.slice(2,4),16), b=parseInt(hex.slice(4,6),16); return `rgba(${r},${g},${b},${a})`; }
+
+// ---- petal path (base at 0,0, tip up at 0,-len) ----
+function petal(len,w,pt=0.3,notch=false){
+  const inset=w*(0.5-pt*0.32);
+  if(notch){
+    return `M0 0 C ${-w*0.6} ${-len*0.35}, ${-w*0.5} ${-len}, ${-w*0.24} ${-len}
+            Q 0 ${-len*0.82} ${w*0.24} ${-len} C ${w*0.5} ${-len}, ${w*0.6} ${-len*0.35}, 0 0 Z`;
+  }
+  return `M0 0 C ${-w*0.55} ${-len*0.5}, ${-inset} ${-len}, 0 ${-len}
+          C ${inset} ${-len}, ${w*0.55} ${-len*0.5}, 0 0 Z`;
+}
+function grad(defs,a,b,vertical=true){
+  const id=gid();
+  defs.push(`<linearGradient id="${id}" x1="0" y1="${vertical?1:0}" x2="0" y2="0">
+    <stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`);
+  return `url(#${id})`;
+}
+function radialGrad(defs,a,b){
+  const id=gid();
+  defs.push(`<radialGradient id="${id}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`);
+  return `url(#${id})`;
+}
+// vertical gradient with per-stop opacity (used by the wrap paper)
+function lgrad(defs,stops){
+  const id=gid();
+  const s=stops.map(st=>`<stop offset="${st[0]}" stop-color="${st[1]}" stop-opacity="${st[2]}"/>`).join("");
+  defs.push(`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${s}</linearGradient>`);
+  return `url(#${id})`;
+}
+
+// ---- flower renderers -> svg string centered at (0,0) ----
+function radial(defs,p){
+  const g=grad(defs,p.back,p.petal);
+  let s=`<circle r="86" fill="${p.wash}" opacity="0.18"/>`;
+  const rings=p.two?[{c:p.count,l:p.len*0.92,w:p.w*0.92,o:8},{c:p.count,l:p.len,w:p.w,o:0}]
+                    :[{c:p.count,l:p.len,w:p.w,o:0}];
+  for(const r of rings){
+    for(let i=0;i<r.c;i++){
+      const a=i/r.c*360+r.o;
+      s+=`<g transform="rotate(${a}) translate(0 ${-p.cr*0.2})">
+        <path d="${petal(r.l,r.w,p.pt,p.notch)}" fill="${g}" stroke="${INK}" stroke-width="1" stroke-opacity="0.6"/></g>`;
+    }
+  }
+  if(p.stamens){ for(let i=0;i<6;i++){ const a=i/6*360;
+    s+=`<g transform="rotate(${a})"><rect x="-1.1" y="${-p.cr*1.6}" width="2.2" height="${p.cr*1.5}" fill="${p.stamen}"/>
+        <circle cx="0" cy="${-p.cr*1.6}" r="2.6" fill="${p.stamen}"/></g>`; } }
+  if(p.disc){ s+=`<circle r="${p.cr}" fill="${radialGrad(defs,p.center,p.core)}"/>`;
+    for(let i=0;i<p.disc;i++){ const a=i*2.4, rr=Math.sqrt(i/p.disc)*p.cr*0.9;
+      s+=`<circle cx="${Math.cos(a)*rr}" cy="${Math.sin(a)*rr}" r="${p.cr*0.05}" fill="${p.core}" opacity="0.6"/>`; } }
+  else { s+=`<circle r="${p.cr}" fill="${radialGrad(defs,p.center,p.core)}"/>`; }
+  return s;
+}
+function cluster(defs,p){
+  let s=`<circle r="80" fill="${p.wash}" opacity="0.16"/>`;
+  for(let i=0;i<p.count;i++){
+    const a=i*2.39963, r=Math.sqrt(i/p.count);
+    const x=Math.cos(a)*r*p.aw*0.5+((i*13%7)/7-0.5)*p.fs;
+    const y=Math.sin(a)*r*p.ah*0.5+((i*29%7)/7-0.5)*p.fs;
+    const sz=p.fs*(0.7+((i*17%9)/9)*0.6);
+    const col=p.colors[i%p.colors.length], deep=p.deep[i%p.deep.length];
+    let f="";
+    for(let k=0;k<p.petals;k++){ const aa=k/p.petals*360;
+      f+=`<g transform="rotate(${aa}) translate(0 ${-sz*0.24})"><ellipse rx="${sz*0.21}" ry="${sz*0.31}"
+          fill="${grad(defs,deep,col)}" stroke="${INK}" stroke-width="0.5" stroke-opacity="0.45"/></g>`; }
+    if(p.center) f+=`<circle r="${sz*0.11}" fill="${p.center}"/>`;
+    s+=`<g transform="translate(${x} ${y})">${f}</g>`;
+  }
+  return s;
+}
+function spike(defs,p){
+  let s=`<circle r="60" fill="${p.wash}" opacity="0.16"/>`;
+  s+=`<rect x="-2.5" y="-40" width="5" height="95" fill="${C.stem}" rx="2.5"/>`;
+  for(let i=0;i<p.count;i++){
+    const t=i/(p.count-1), prof=p.droop?1-t:t;
+    const y=-74+t*110, spread=(2+prof*6)*p.sc, side=i%2?1:-1, w=(13+prof*6)*p.sc;
+    s+=`<g transform="translate(${side*spread} ${y}) rotate(${side*14})">
+        <ellipse rx="${w/2}" ry="${w*0.7}" fill="${grad(defs,p.back,p.floret)}" stroke="${INK}" stroke-width="0.6" stroke-opacity="0.4"/></g>`;
+  }
+  return s;
+}
+function sprig(defs,p){
+  let s=`<circle r="70" fill="${p.wash}" opacity="0.16"/>`;
+  s+=`<path d="M0 90 Q 13 0 0 -86" fill="none" stroke="${C.stem}" stroke-width="5" stroke-linecap="round"/>`;
+  for(let i=0;i<p.pairs;i++){ const t=i/(p.pairs-1); const y=80-t*136; const sz=34-t*15; const gap=sz*0.62;
+    for(const sd of [-1,1]) s+=`<g transform="translate(${sd*gap} ${y}) rotate(${sd*38})">
+      <ellipse rx="${sz/2}" ry="${sz*(p.round?0.62:0.95)}" fill="${grad(defs,p.leafDeep,p.leaf)}" stroke="${INK}" stroke-width="0.7" stroke-opacity="0.4"/></g>`; }
+  return s;
+}
+function rose(defs,p){
+  let s=`<circle r="78" fill="${p.wash}" opacity="0.16"/>`;
+  const rings=[{c:8,r:58,l:66,w:42,b:true,o:0},{c:7,r:42,l:54,w:38,b:false,o:25},{c:5,r:24,l:42,w:32,b:true,o:12}];
+  for(const rg of rings){ for(let i=0;i<rg.c;i++){ const a=i/rg.c*360+rg.o;
+    s+=`<g transform="rotate(${a}) translate(0 ${-rg.r*0.5})"><path d="${petal(rg.l,rg.w,0.02)}"
+        fill="${grad(defs,rg.b?p.back:p.petal,rg.b?p.petal:p.back)}" stroke="${INK}" stroke-width="0.9" stroke-opacity="0.5"/></g>`; } }
+  s+=`<circle r="14" fill="${radialGrad(defs,p.petal,p.back)}"/>`;
+  return s;
+}
+function iris(defs,p){
+  let s=`<circle r="84" fill="${p.wash}" opacity="0.16"/>`;
+  for(const a of [120,180,240]) s+=`<g transform="rotate(${a}) translate(0 -50)">
+    <path d="${petal(96,58,0.1)}" fill="${grad(defs,p.fallBack,p.fall)}" stroke="${INK}" stroke-width="1" stroke-opacity="0.55"/>
+    <rect x="-6" y="-48" width="12" height="38" rx="6" fill="${p.beard}" opacity="0.85"/></g>`;
+  for(const a of [0,60,300]) s+=`<g transform="rotate(${a}) translate(0 -34)">
+    <path d="${petal(66,44,0.35)}" fill="${grad(defs,p.standardBack,p.standard)}" stroke="${INK}" stroke-width="1" stroke-opacity="0.5"/></g>`;
+  s+=`<circle r="11" fill="${radialGrad(defs,p.standard,p.standardBack)}"/>`;
+  return s;
+}
+function thistle(defs,p){
+  let s=`<circle r="60" fill="${p.wash}" opacity="0.16"/>`;
+  for(let i=0;i<40;i++){ const spread=((i*7%13)/13-0.5)*150;
+    s+=`<g transform="translate(0 -5) rotate(${spread})"><rect x="-1" y="-68" width="2" height="60" rx="1" fill="${grad(defs,p.tuftBack,p.tuft)}"/></g>`; }
+  s+=`<g transform="translate(0 40)"><ellipse rx="35" ry="45" fill="${grad(defs,p.bulb,p.bulbEdge,false)}" stroke="${INK}" stroke-width="1" stroke-opacity="0.35"/>`;
+  for(let r=0;r<5;r++){ const y=-30+r*15;
+    s+=`<line x1="-33" y1="${y-6}" x2="33" y2="${y+6}" stroke="${p.bulbEdge}" stroke-width="1" stroke-opacity="0.6"/>
+        <line x1="-33" y1="${y+6}" x2="33" y2="${y-6}" stroke="${p.bulbEdge}" stroke-width="1" stroke-opacity="0.6"/>`; }
+  s+=`</g>`;
+  return s;
+}
+
+function draw(id){
+  const F=CAT[id]; if(!F) return {defs:"",body:""};
+  const defs=[]; let body;
+  switch(F.form){
+    case"radial": body=radial(defs,F.p); break;
+    case"cluster": body=cluster(defs,F.p); break;
+    case"spike": body=spike(defs,F.p); break;
+    case"sprig": body=sprig(defs,F.p); break;
+    case"rose": body=rose(defs,F.p); break;
+    case"iris": body=iris(defs,F.p); break;
+    case"thistle": body=thistle(defs,F.p); break;
+    default: body="";
+  }
+  return {defs:defs.join(""),body};
+}
+
+// ---- catalog (mirrors FlowerCatalog in the 1.2 app) ----
+const CAT={
+  sunflower:{name:"sunflower",meaning:"unbothered",form:"radial",
+    p:{count:24,len:84,w:18,pt:0.82,two:true,petal:C.gold,back:C.goldDeep,cr:36,center:C.sunDisc,core:C.sunDiscDeep,wash:C.gold,disc:110}},
+  babysbreath:{name:"baby's breath",meaning:"soft",form:"cluster",
+    p:{count:26,aw:150,ah:140,fs:22,petals:5,colors:[C.white,C.cream],deep:[C.whiteEdge,C.cream],center:C.yolk,wash:C.paleBlue}},
+  daisy:{name:"daisy",meaning:"honest",form:"radial",
+    p:{count:18,len:78,w:20,pt:0.28,two:true,petal:C.white,back:C.whiteEdge,cr:24,center:C.yolk,core:C.yolkDeep,wash:C.paleBlue,disc:46}},
+  lily:{name:"lily",meaning:"quiet",form:"radial",
+    p:{count:6,len:92,w:50,pt:0.5,two:false,petal:C.white,back:C.blush,cr:12,center:C.cream,core:C.sage,wash:C.blush,stamens:true,stamen:C.goldDeep}},
+  cherryblossom:{name:"cherry blossom",meaning:"fleeting",form:"radial",
+    p:{count:5,len:64,w:44,pt:0.05,two:true,petal:C.blush,back:C.pinkDeep,cr:8,center:C.cream,core:C.pinkDeep,wash:C.pink,notch:true,stamens:true,stamen:C.pinkDeep}},
+  aster:{name:"sky-blue aster",meaning:"longing",form:"radial",
+    p:{count:30,len:74,w:9,pt:0.72,two:true,petal:C.skyBlue,back:C.skyDeep,cr:17,center:C.yolk,core:C.yolkDeep,wash:C.skyBlue,disc:34}},
+  forgetmenot:{name:"forget-me-not",meaning:"stay",form:"cluster",
+    p:{count:12,aw:120,ah:120,fs:36,petals:5,colors:[C.skyBlue,C.trueBlue],deep:[C.skyDeep,C.trueDeep],center:C.yolk,wash:C.skyBlue}},
+  hydrangea:{name:"hydrangea",meaning:"layered",form:"cluster",
+    p:{count:34,aw:140,ah:130,fs:32,petals:4,colors:[C.paleBlue,C.lilac,C.skyBlue],deep:[C.skyBlue,C.purple,C.skyDeep],center:C.white,wash:C.lilac}},
+  iris:{name:"iris",meaning:"knowing",form:"iris",
+    p:{fall:C.purple,fallBack:C.purpleDeep,standard:C.lilac,standardBack:C.purple,beard:C.yolk,wash:C.purple}},
+  statice:{name:"statice",meaning:"patient",form:"cluster",
+    p:{count:30,aw:145,ah:140,fs:20,petals:5,colors:[C.purple,C.lilac,C.white],deep:[C.purpleDeep,C.purple,C.whiteEdge],center:null,wash:C.purple}},
+  whiterose:{name:"white rose",meaning:"untouched",form:"rose",
+    p:{petal:C.white,back:C.whiteEdge,wash:C.blush}},
+  anemone:{name:"anemone",meaning:"waiting",form:"radial",
+    p:{count:8,len:72,w:36,pt:0.12,two:false,petal:C.white,back:C.paleBlue,cr:20,center:C.purpleDeep,core:C.sunDiscDeep,wash:C.paleBlue,disc:54}},
+  crocus:{name:"crocus",meaning:"waking",form:"radial",
+    p:{count:6,len:70,w:30,pt:0.22,two:false,petal:C.lilac,back:C.purple,cr:8,center:C.gold,core:C.goldDeep,wash:C.lilac,stamens:true,stamen:C.goldDeep}},
+  clematis:{name:"clematis",meaning:"unfolding",form:"radial",
+    p:{count:6,len:86,w:34,pt:0.5,two:false,petal:C.purple,back:C.purpleDeep,cr:12,center:C.cream,core:C.goldDeep,wash:C.purple,disc:24}},
+  eucalyptus:{name:"eucalyptus",meaning:"home",form:"sprig",
+    p:{leaf:C.leaf,leafDeep:C.leafDeep,wash:C.leaf,pairs:6,round:true}},
+  dustymiller:{name:"dusty miller",meaning:"understated",form:"sprig",
+    p:{leaf:C.silver,leafDeep:C.silverDeep,wash:C.silver,pairs:7,round:false}},
+  thistle:{name:"thistle",meaning:"unbroken",form:"thistle",
+    p:{tuft:C.purple,tuftBack:C.purpleDeep,bulb:C.leaf,bulbEdge:C.leafDeep,wash:C.lilac}}
+};
+// greenery is fanned in automatically, so it isn't pickable
+const GREENERY_IDS=new Set(["eucalyptus","dustymiller","thistle"]);
+const PICKABLE=Object.keys(CAT).filter(id=>!GREENERY_IDS.has(id));
+const MIN_BLOOMS=1, MAX_BLOOMS=31;
+
+// which flowers are in season now (the app's neon-green "in season" badge)
+const SEASON={sunflower:"summer",cherryblossom:"spring",aster:"autumn",anemone:"spring",crocus:"spring",clematis:"summer"};
+const NOW_SEASON=(m=>m>=3&&m<=5?"spring":m>=6&&m<=8?"summer":m>=9&&m<=11?"autumn":"winter")(new Date().getMonth()+1);
+const inSeason=id=>SEASON[id]===NOW_SEASON;
+
+// ---- how the posy is dressed (mirrors Styles.swift) ----
+const WRAPS={
+  sheer:{top:C.paleBlue,bottom:C.skyBlue,paper:true},
+  tissue:{top:C.white,bottom:C.silver,paper:true},
+  lilac:{top:C.lilac,bottom:C.purple,paper:true},
+  slate:{top:C.silver,bottom:C.silverDeep,paper:true},
+  bare:{top:null,bottom:null,paper:false}
+};
+const RIBBONS={
+  lilac:{band:C.lilac,knot:C.purple,visible:true},
+  sky:{band:C.skyBlue,knot:C.trueBlue,visible:true},
+  gold:{band:C.gold,knot:C.goldDeep,visible:true},
+  white:{band:C.white,knot:C.whiteEdge,visible:true},
+  slate:{band:C.silver,knot:C.silverDeep,visible:true},
+  none:{band:null,knot:null,visible:false}
+};
+const PAPERS={ cream:C.cream, white:C.white, blush:C.blush, mist:C.paleBlue, silver:C.silver };
+const INKS={ ink:INK, blue:"#4a6af0", purple:C.purpleDeep, navy:C.trueDeep, rose:C.pinkDeep };
+const WRAP_ORDER=["sheer","tissue","lilac","slate","bare"];
+const RIBBON_ORDER=["lilac","sky","gold","white","slate","none"];
+const PAPER_ORDER=["cream","white","blush","mist","silver"];
+const INK_ORDER=["ink","blue","purple","navy","rose"];
+
+// ---- bouquet layout (mirrors PosyLayout / PosyView in Bouquet.swift) ----
+const HAND=[[.50,.35],[.38,.36],[.62,.36],[.43,.29],[.57,.29],[.50,.26],[.33,.44],[.67,.44],[.50,.45]];
+function slot(i,count){
+  if(count<=HAND.length) return HAND[Math.min(i,HAND.length-1)];
+  const golden=2.399963, r=Math.sqrt((i+0.5)/count), a=i*golden;
+  return [0.5+r*Math.cos(a)*0.22, 0.34+r*Math.sin(a)*0.155];
+}
+const GREEN_FAN=[[-15,0.92],[15,0.92],[-7,0.88],[7,0.88],[0,0.90]];
+const GREEN_IDS=["eucalyptus","eucalyptus","eucalyptus","dustymiller","dustymiller"];
+function wob(i,s){ const x=Math.sin(i*91.7+s*57.3)*43758.5453; return x-Math.floor(x); }
+
+function wrapPath(W,H){
+  const cx=W/2, rimY=0.47*H, rimHalf=0.16*W, baseY=0.72*H, baseHalf=0.03*W, t=rimY+0.02*H;
+  return `M${cx-rimHalf} ${t} Q ${cx} ${rimY-0.03*H} ${cx+rimHalf} ${t} `+
+         `Q ${cx+rimHalf*0.34} ${0.60*H} ${cx+baseHalf} ${baseY} `+
+         `Q ${cx} ${baseY+0.012*H} ${cx-baseHalf} ${baseY} `+
+         `Q ${cx-rimHalf*0.34} ${0.60*H} ${cx-rimHalf} ${t} Z`;
+}
+
+function bouquet(blooms,greens,wrapId,ribbonId){
+  const W=420,H=300; let defs=[],layers="";
+  const wrap=WRAPS[wrapId]||WRAPS.sheer, ribbon=RIBBONS[ribbonId]||RIBBONS.lilac;
+  const place=blooms.slice(0,MAX_BLOOMS), n=place.length;
+  const bScale=Math.min(1.18,Math.max(0.36,1.0+0.045*(5-n)));
+  const tieX=0.5*W, tieY=0.68*H;
+  // the wrap is drawn a notch smaller, anchored at the gathered neck
+  const scaleWrap=inner=>`<g transform="translate(${tieX} ${tieY}) scale(0.9) translate(${-tieX} ${-tieY})">${inner}</g>`;
+
+  // greenery fanned behind, pivoting from the neck
+  if(greens) GREEN_IDS.forEach((id,idx)=>{ const [ang,sc]=GREEN_FAN[idx]; const d=W*0.38*sc;
+    const r=draw(id); defs.push(r.defs);
+    layers+=`<g transform="translate(${0.5*W} ${0.72*H}) rotate(${ang}) translate(0 ${-0.4*d}) scale(${d/NAT})">${r.body}</g>`; });
+
+  // solid back sheet of the wrap
+  if(wrap.paper){
+    const back=lgrad(defs,[[0,wrap.top,0.52],[1,wrap.bottom,0.40]]);
+    const sheen=lgrad(defs,[[0,"#ffffff",0.10],[0.5,"#ffffff",0]]);
+    layers+=scaleWrap(`<path d="${wrapPath(W,H)}" fill="${back}"/><path d="${wrapPath(W,H)}" fill="${sheen}"/>`);
+  }
+
+  // cut stem ends gathered below the tie, out past the wrap's point
+  const swT=Math.max(0.7,bScale), endY=0.88*H;
+  [-0.016,-0.005,0.005,0.016].forEach(dx=>{
+    const ex=tieX+W*dx, ey=endY+(wob(Math.round(dx*1000),3)-0.5)*H*0.012;
+    const d=`M${tieX+W*dx*0.2} ${tieY} Q ${tieX+W*dx*0.4} ${(tieY+endY)/2} ${ex} ${ey}`;
+    layers+=`<path d="${d}" fill="none" stroke="${C.leafDeep}" stroke-width="${7*swT}" stroke-linecap="round"/>`
+          + `<path d="${d}" fill="none" stroke="${C.stem}" stroke-width="${4.5*swT}" stroke-linecap="round"/>`
+          + `<path d="${d}" fill="none" stroke="${rgba(C.leafGreen,0.6)}" stroke-width="${1.6*swT}" stroke-linecap="round"/>`;
+  });
+
+  // each bloom's stalk gathering to the tie
+  const sw=bScale;
+  place.forEach((id,idx)=>{ const s=slot(idx,n), px=s[0]*W, py=s[1]*H;
+    const cx=tieX+(px-tieX)*0.10+(wob(idx,2)-0.5)*4, cy=(py+tieY)/2;
+    const d=`M${px} ${py} Q ${cx} ${cy} ${tieX} ${tieY}`;
+    layers+=`<path d="${d}" fill="none" stroke="${C.leafDeep}" stroke-width="${7*sw}" stroke-linecap="round"/>`
+          + `<path d="${d}" fill="none" stroke="${C.stem}" stroke-width="${4.8*sw}" stroke-linecap="round"/>`
+          + `<path d="${d}" fill="none" stroke="${rgba(C.leafGreen,0.6)}" stroke-width="${1.8*sw}" stroke-linecap="round"/>`;
+  });
+
+  // the blooms, nested in the funnel mouth
+  place.forEach((id,idx)=>{ const s=slot(idx,n);
+    const size=W*0.25*bScale*(0.88+wob(idx,1)*0.20), tilt=(wob(idx,5)-0.5)*20;
+    const r=draw(id); if(!r.body) return; defs.push(r.defs);
+    layers+=`<g transform="translate(${s[0]*W} ${s[1]*H}) rotate(${tilt}) scale(${size/NAT})">${r.body}</g>`; });
+
+  // see-through front flap over the lower blooms + stems
+  if(wrap.paper){
+    const front=lgrad(defs,[[0,wrap.bottom,0],[0.5,wrap.bottom,0],[1,wrap.bottom,0.18]]);
+    let creases=`<path d="`;
+    [-0.11,-0.05,0,0.05,0.11].forEach(dx=>{ creases+=`M${0.5*W} ${0.67*H} L${0.5*W+W*dx} ${0.52*H} `; });
+    creases+=`" fill="none" stroke="${rgba(wrap.bottom,0.38)}" stroke-width="0.9"/>`;
+    layers+=scaleWrap(`<path d="${wrapPath(W,H)}" fill="${front}"/>`+creases);
+  }
+
+  // the slim ribbon tie at the neck
+  if(ribbon.visible){ const rx=0.5*W, ry=0.68*H;
+    [-1,1].forEach(sd=>{ layers+=`<g transform="translate(${rx+sd*5} ${ry+H*0.055}) rotate(${9*sd})">
+      <rect x="-1.75" y="${-H*0.0425}" width="3.5" height="${H*0.085}" rx="1.75" fill="${rgba(ribbon.band,0.85)}"/></g>`; });
+    layers+=`<rect x="${rx-W*0.055}" y="${ry-3}" width="${W*0.11}" height="6" rx="3" fill="${ribbon.band}"/>`;
+    layers+=`<rect x="${rx-3}" y="${ry-4}" width="6" height="8" rx="3" fill="${ribbon.knot}"/>`;
+  }
+
+  return `<svg viewBox="0 0 ${W} ${H}"><defs>${defs.join("")}</defs>${layers}</svg>`;
+}
+
+// ---- codec (mirrors PosyCodec) ----
+function esc(s){ return (s||"").replace(/[<&>]/g,c=>({"<":"&lt;","&":"&amp;",">":"&gt;"}[c])); }
+function b64urlToJSON(frag){
+  frag=(frag||"").trim();
+  try{ if(/%[0-9a-fA-F]{2}/.test(frag)) frag=decodeURIComponent(frag); }catch(e){}
+  let b=frag.replace(/-/g,"+").replace(/_/g,"/").replace(/[^A-Za-z0-9+/]/g,"");
+  while(b.length%4)b+="=";
+  const bin=atob(b); const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function jsonToB64url(obj){
+  const b64=btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+  return b64.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+
+// a hand-drawn neon scribble from the app icon (mirrors NeonScribble.swift)
+function scribbleSVG(){
+  const w=150,h=16,seg=26,cols=["#3e6bff","#7e5be6","#f0247a","#43c843"]; let paths="";
+  cols.forEach((c,i)=>{ let d=""; const yb=h*0.5+(i-2)*(h*0.09);
+    for(let s=0;s<=seg;s++){ const t=s/seg, edge=Math.sin(t*Math.PI),
+      wo=Math.sin(s*1.27+i*2.1)*h*0.26*edge, x=t*w, y=yb+wo; d+=(s?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)+" "; }
+    paths+=`<path d="${d}" fill="none" stroke="${c}" stroke-opacity="0.9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`; });
+  return `<svg class="scribble" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${paths}</svg>`;
+}
+
+// ================= RECEIVER =================
+function renderReceived(){
+  document.getElementById("tag").textContent="a bouquet for you";
+  const el=document.getElementById("content");
+  const frag=location.hash.slice(1);
+  let posy=null; try{ if(frag) posy=b64urlToJSON(frag); }catch(e){}
+  if(!posy){ el.innerHTML=`<div class="empty">no bouquet in this link.<br>ask them to send it again.</div>
+    <a class="cta" href="${APP_STORE_URL}">get prssd</a>
+    <a class="cta ghost" href="./">press your own</a>`; return; }
+  const blooms=(posy.blooms||[]).filter(id=>CAT[id]&&!GREENERY_IDS.has(id));
+  const paper=PAPERS[posy.paper]||PAPERS.cream, ink=INKS[posy.ink]||INKS.ink;
+  el.innerHTML=`
+    ${bouquet(blooms,posy.greens!==false,posy.wrap,posy.ribbon)}
+    <div class="card" style="background:${paper};color:${ink}">
+      <div>dear ${esc(posy.to)}</div>
+      <div class="body">${esc(posy.body)||"(no note)"}</div>
+      <div class="from">from ${esc(posy.from)}</div>
+    </div>
+    <a class="cta" href="${APP_STORE_URL}">press it &amp; write back — get prssd</a>
+    <a class="cta ghost" href="./">press your own</a>
+    <div class="credit">made with prssd · graispect</div>`;
+}
+
+// ================= BUILDER =================
+let picked=[], greens=true, wrapId="sheer", ribbonId="lilac", paperId="cream", inkId="ink";
+
+function initBuilder(){
+  const el=document.getElementById("content");
+  el.innerHTML=`
+    <div class="preview" id="preview"></div>
+    <div class="count" id="count"></div>
+    <div class="picked" id="pickedRow"></div>
+
+    <div class="section-label">pick your flowers (${MIN_BLOOMS}–${MAX_BLOOMS})</div>
+    <div class="gallery" id="gallery">${galleryHTML()}</div>
+
+    <div class="toggle">
+      <span>greenery</span>
+      <button id="greensBtn" type="button">on</button>
+    </div>
+
+    <div class="section-label">dress it up</div>
+    <div class="dress">
+      ${swatchRow("wrap",WRAP_ORDER,id=>WRAPS[id].top,id=>!WRAPS[id].paper,wrapId)}
+      ${swatchRow("ribbon",RIBBON_ORDER,id=>RIBBONS[id].band,id=>!RIBBONS[id].visible,ribbonId)}
+      ${swatchRow("paper",PAPER_ORDER,id=>PAPERS[id],()=>false,paperId)}
+      ${swatchRow("ink",INK_ORDER,id=>INKS[id],()=>false,inkId)}
+    </div>
+
+    <div class="section-label">write the card</div>
+    <div class="form">
+      <input id="f-to" maxlength="40" placeholder="to…" autocomplete="off">
+      <textarea id="f-body" maxlength="600" placeholder="your note…"></textarea>
+      <input id="f-from" maxlength="40" placeholder="from…" autocomplete="off">
+    </div>
+
+    <button class="cta" id="makeBtn" type="button" disabled>make the link</button>
+    <div class="linkout" id="linkout"></div>
+
+    <div class="hr"></div>
+    <a class="cta ghost" id="iosBtn" href="${APP_STORE_URL}">get prssd on iphone</a>
+    <div class="credit">made with prssd · graispect</div>
+  `;
+
+  document.getElementById("gallery").addEventListener("click",e=>{
+    const t=e.target.closest(".thumb"); if(t) addBloom(t.dataset.id);
+  });
+  document.getElementById("pickedRow").addEventListener("click",e=>{
+    const t=e.target.closest(".chip"); if(t) removeBloom(+t.dataset.i);
+  });
+  document.getElementById("greensBtn").addEventListener("click",()=>{
+    greens=!greens; document.getElementById("greensBtn").textContent=greens?"on":"off"; renderPreview();
+  });
+  document.querySelectorAll(".sw").forEach(sw=>sw.addEventListener("click",()=>{
+    const {kind,id}=sw.dataset;
+    if(kind==="wrap")wrapId=id; else if(kind==="ribbon")ribbonId=id;
+    else if(kind==="paper")paperId=id; else if(kind==="ink")inkId=id;
+    sw.parentElement.querySelectorAll(".sw").forEach(s=>s.classList.remove("sel"));
+    sw.classList.add("sel");
+    if(kind==="wrap"||kind==="ribbon") renderPreview();
+    else document.getElementById("linkout").classList.remove("show");
+  }));
+  document.getElementById("makeBtn").addEventListener("click",makeLink);
+  ["f-to","f-body","f-from"].forEach(id=>document.getElementById(id).addEventListener("input",()=>{
+    document.getElementById("linkout").classList.remove("show");
+  }));
+  renderPreview();
+}
+
+function galleryHTML(){
+  return PICKABLE.map(id=>{ const r=draw(id);
+    return `<button class="thumb" type="button" data-id="${id}">
+      ${inSeason(id)?'<span class="badge">✦ in season</span>':''}
+      <svg viewBox="-100 -100 200 200"><defs>${r.defs}</defs>${r.body}</svg>
+      <span>${esc(CAT[id].name)}</span></button>`; }).join("");
+}
+
+function swatchRow(kind,order,colorOf,emptyOf,selId){
+  const sw=order.map(id=>{ const col=colorOf(id), empty=emptyOf(id);
+    return `<div class="sw ${empty?'slash':''} ${id===selId?'sel':''}" data-kind="${kind}" data-id="${id}"
+      style="background:${empty?'var(--card)':col}" title="${id}"></div>`; }).join("");
+  return `<div class="swrow"><span class="lbl">${kind}</span>${sw}</div>`;
+}
+
+function addBloom(id){ if(picked.length>=MAX_BLOOMS||!CAT[id]) return; picked.push(id); renderPreview(); }
+function removeBloom(i){ picked.splice(i,1); renderPreview(); }
+
+function renderPreview(){
+  const prev=document.getElementById("preview");
+  if(picked.length) prev.innerHTML=bouquet(picked,greens,wrapId,ribbonId);
+  else prev.innerHTML=`<div class="empty">tap flowers below to<br>build your bouquet</div>`;
+
+  document.getElementById("count").textContent=`${picked.length} bloom${picked.length===1?"":"s"} · pick ${MIN_BLOOMS}–${MAX_BLOOMS}`;
+  document.getElementById("pickedRow").innerHTML=
+    picked.map((id,i)=>`<button class="chip" type="button" data-i="${i}">${esc(CAT[id].name)}</button>`).join("");
+
+  const ok=picked.length>=MIN_BLOOMS&&picked.length<=MAX_BLOOMS;
+  document.getElementById("makeBtn").disabled=!ok;
+  document.getElementById("linkout").classList.remove("show");
+}
+
+function makeLink(){
+  if(picked.length<MIN_BLOOMS) return;
+  const to=document.getElementById("f-to").value.trim();
+  const from=document.getElementById("f-from").value.trim();
+  const body=document.getElementById("f-body").value.trim();
+  const posy={blooms:picked,to,body,from,greens,wrap:wrapId,ribbon:ribbonId,paper:paperId,ink:inkId};
+  const link=location.origin+"/prssd/#"+jsonToB64url(posy);
+
+  const out=document.getElementById("linkout");
+  out.innerHTML=`<div class="lbl">your bouquet is ready</div>
+    <button class="cta" id="shareBtn" type="button" style="margin-top:4px">share / copy the link</button>
+    <a class="cta ghost" href="${esc(link)}" target="_blank" style="margin-top:10px">preview what they'll see</a>`;
+  out.classList.add("show");
+  out.scrollIntoView({behavior:"smooth",block:"center"});
+
+  document.getElementById("shareBtn").addEventListener("click",async()=>{
+    const btn=document.getElementById("shareBtn");
+    const copied=()=>{ btn.textContent="copied — now paste it"; setTimeout(()=>btn.textContent="share / copy the link",2200); };
+    // share the link as TEXT so apps keep the whole thing — the part after "#"
+    // holds the bouquet and some apps drop it from a `url`.
+    try{ if(navigator.share){ await navigator.share({text:link}); }
+         else{ await navigator.clipboard.writeText(link); copied(); } }
+    catch(e){ try{ await navigator.clipboard.writeText(link); copied(); }catch(_){} }
+  });
+}
+
+// ---- route: a link with #payload shows the bouquet; otherwise the builder ----
+function route(){
+  GID=0;
+  document.getElementById("scribble").innerHTML=scribbleSVG();
+  if(location.hash.slice(1)) renderReceived();
+  else initBuilder();
+}
+addEventListener("hashchange",route);
+route();
+</script>
+</body>
+</html>
