@@ -272,6 +272,18 @@ const CAT={
     p:{count:6,len:70,w:30,pt:0.22,two:false,petal:C.lilac,back:C.purple,cr:8,center:C.gold,core:C.goldDeep,wash:C.lilac,stamens:true,stamen:C.goldDeep}},
   clematis:{name:"clematis",meaning:"unfolding",form:"radial",
     p:{count:6,len:86,w:34,pt:0.5,two:false,petal:C.purple,back:C.purpleDeep,cr:12,center:C.cream,core:C.goldDeep,wash:C.purple,disc:24}},
+  // retired blooms: no longer offered in the builder, but KEPT here so bouquets
+  // people made before 1.2 still render their flowers when received.
+  lavender:{name:"lavender",meaning:"steady",form:"spike",
+    p:{floret:C.purple,back:C.purpleDeep,wash:C.lilac,count:22,sc:1,droop:false}},
+  wisteria:{name:"wisteria",meaning:"reckless",form:"spike",
+    p:{floret:C.lilac,back:C.purple,wash:C.purple,count:22,sc:1.15,droop:true}},
+  bluebell:{name:"bluebell",meaning:"shy",form:"spike",
+    p:{floret:C.trueBlue,back:C.trueDeep,wash:C.skyBlue,count:9,sc:1.5,droop:true}},
+  delphinium:{name:"delphinium",meaning:"bold",form:"spike",
+    p:{floret:C.trueBlue,back:C.trueDeep,wash:C.trueBlue,count:16,sc:1.35,droop:false}},
+  snowdrop:{name:"snowdrop",meaning:"hoping",form:"spike",
+    p:{floret:C.white,back:C.whiteEdge,wash:C.paleBlue,count:7,sc:1.5,droop:true}},
   eucalyptus:{name:"eucalyptus",meaning:"home",form:"sprig",
     p:{leaf:C.leaf,leafDeep:C.leafDeep,wash:C.leaf,pairs:6,round:true}},
   dustymiller:{name:"dusty miller",meaning:"understated",form:"sprig",
@@ -279,9 +291,10 @@ const CAT={
   thistle:{name:"thistle",meaning:"unbroken",form:"thistle",
     p:{tuft:C.purple,tuftBack:C.purpleDeep,bulb:C.leaf,bulbEdge:C.leafDeep,wash:C.lilac}}
 };
-// greenery is fanned in automatically, so it isn't pickable
+// greenery is fanned in automatically; retired blooms still render but aren't offered
 const GREENERY_IDS=new Set(["eucalyptus","dustymiller","thistle"]);
-const PICKABLE=Object.keys(CAT).filter(id=>!GREENERY_IDS.has(id));
+const RETIRED_IDS=new Set(["lavender","wisteria","bluebell","delphinium","snowdrop"]);
+const PICKABLE=Object.keys(CAT).filter(id=>!GREENERY_IDS.has(id)&&!RETIRED_IDS.has(id));
 const MIN_BLOOMS=1, MAX_BLOOMS=31;
 
 // which flowers are in season now (the app's neon-green "in season" badge)
