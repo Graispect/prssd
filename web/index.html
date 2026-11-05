@@ -454,11 +454,17 @@ function scribbleSVG(){
   return `<svg class="scribble" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${paths}</svg>`;
 }
 
+// the bouquet rides in ?d= on new links, or the old #fragment on older ones
+function linkPayload(){
+  try{ const q=new URLSearchParams(location.search).get("d"); if(q) return q; }catch(e){}
+  return location.hash.slice(1);
+}
+
 // ================= RECEIVER =================
 function renderReceived(){
   document.getElementById("tag").textContent="a bouquet for you";
   const el=document.getElementById("content");
-  const frag=location.hash.slice(1);
+  const frag=linkPayload();
   let posy=null; try{ if(frag) posy=b64urlToJSON(frag); }catch(e){}
   if(!posy){ el.innerHTML=`<div class="empty">no bouquet in this link.<br>ask them to send it again.</div>
     <a class="cta" href="${APP_STORE_URL}">get prssd</a>
@@ -588,7 +594,7 @@ function makeLink(){
   if(ribbonId!=="lilac") d.r=ribbonId;
   if(paperId!=="cream") d.p=paperId;
   if(inkId!=="ink") d.n=inkId;
-  const link=location.origin+"/prssd/#"+jsonToB64url(d);
+  const link=location.origin+"/prssd/?d="+jsonToB64url(d);
 
   const out=document.getElementById("linkout");
   out.innerHTML=`<div class="lbl">your bouquet is ready</div>
@@ -608,11 +614,11 @@ function makeLink(){
   });
 }
 
-// ---- route: a link with #payload shows the bouquet; otherwise the builder ----
+// ---- route: a link carrying a payload shows the bouquet; otherwise the builder ----
 function route(){
   GID=0;
   document.getElementById("scribble").innerHTML=scribbleSVG();
-  if(location.hash.slice(1)) renderReceived();
+  if(linkPayload()) renderReceived();
   else initBuilder();
 }
 addEventListener("hashchange",route);

@@ -122,14 +122,25 @@ enum PosyCodec {
                     seal: seal, paper: obj["p"] as? String, ink: obj["n"] as? String)
     }
 
-    /// A self-contained link. Everything is in the fragment (`#...`).
+    /// A self-contained link. The bouquet rides in the `?d=` QUERY, not the
+    /// `#` fragment: Messages (and other apps) drop everything after `#` when a
+    /// link is TAPPED, which dumped recipients on the empty builder. The query
+    /// survives the tap. Trade-off: the link is now visible to the web host,
+    /// where the fragment never left the phone.
     static func link(for posy: Posy) -> URL {
-        URL(string: "\(base)#\(payload(for: posy))") ?? URL(string: base)!
+        URL(string: "\(base)?d=\(payload(for: posy))") ?? URL(string: base)!
     }
 
-    /// Decode a posy from a link we sent or received.
+    /// Decode a posy from a link we sent or received — new `?d=` links first,
+    /// then the old `#` fragment links so nothing already sent breaks.
     static func decode(from url: URL) -> Posy? {
-        guard let frag = url.fragment(percentEncoded: false), !frag.isEmpty else { return nil }
-        return decode(payload: frag)
+        if let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+           let d = items.first(where: { $0.name == "d" })?.value, !d.isEmpty {
+            return decode(payload: d)
+        }
+        if let frag = url.fragment(percentEncoded: false), !frag.isEmpty {
+            return decode(payload: frag)
+        }
+        return nil
     }
 }
