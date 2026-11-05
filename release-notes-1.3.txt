@@ -1,0 +1,3 @@
+a fix for sharing.
+
+— shared bouquets now open straight to the bouquet, every time. sending a link no longer drops you on the build screen.

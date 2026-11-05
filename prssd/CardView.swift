@@ -218,7 +218,12 @@ private struct CardSendBar: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(Palette.paper)
-        .sheet(item: $share) { ActivityView(items: [$0.url]) }
+        // Share the link as TEXT (its string), NOT as a URL object: Messages,
+        // WhatsApp, etc. build a link-preview card from a shared URL and that card
+        // drops the "#..." fragment — where the whole bouquet lives — so the
+        // recipient lands on the empty builder. As plain text the full link stays
+        // in the message and opens the bouquet. (The website shares the same way.)
+        .sheet(item: $share) { ActivityView(items: [$0.url.absoluteString]) }
     }
 
     private func sendLabel(_ text: String, filled: Bool) -> some View {

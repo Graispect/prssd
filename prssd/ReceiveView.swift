@@ -173,7 +173,9 @@ struct ReplyView: View {
         .safeAreaInset(edge: .bottom) {
             Group {
                 if canSend {
-                    ShareLink(item: link) { sendLabel("send your letter back", filled: true) }
+                    // Share the link as TEXT (not a URL object) so the "#..."
+                    // fragment survives — see the note in CardView.
+                    ShareLink(item: link.absoluteString) { sendLabel("send your letter back", filled: true) }
                         .buttonStyle(.plain)
                         .simultaneousGesture(TapGesture().onEnded {
                             if !sent { Haptics.sent(); garden.press(reply, received: false); sent = true }
