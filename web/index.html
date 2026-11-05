@@ -413,13 +413,31 @@ function bouquet(blooms,greens,wrapId,ribbonId){
 
 // ---- codec (mirrors PosyCodec) ----
 function esc(s){ return (s||"").replace(/[<&>]/g,c=>({"<":"&lt;","&":"&amp;",">":"&gt;"}[c])); }
+// short 2-letter flower codes — identical to the app's, so links round-trip
+const FLOWER2CODE={ sunflower:"sf",babysbreath:"bb",daisy:"da",lily:"li",cherryblossom:"cb",
+  aster:"as",forgetmenot:"fm",hydrangea:"hy",iris:"ir",statice:"st",whiterose:"wr",anemone:"an",
+  crocus:"cr",clematis:"cl",eucalyptus:"eu",dustymiller:"dm",thistle:"th",lavender:"lv",
+  wisteria:"ws",bluebell:"bl",delphinium:"de",snowdrop:"sd" };
+const CODE2FLOWER=Object.fromEntries(Object.entries(FLOWER2CODE).map(([k,v])=>[v,k]));
+// normalize either an old spelled-out link OR a new compact link to one shape
+function normalizePosy(o){
+  if(!o || typeof o!=="object") return null;
+  if(o.blooms!==undefined) return o; // old full-key format — already canonical
+  return { // new compact format: short keys + flower codes + omitted defaults
+    blooms:(o.b||[]).map(c=>CODE2FLOWER[c]||c),
+    to:o.t||"", body:o.d||"", from:o.f||"",
+    greens:(o.g===undefined? true : o.g!==0),
+    wrap:o.w, ribbon:o.r, paper:o.p, ink:o.n,
+    seal:o.s?(CODE2FLOWER[o.s]||o.s):undefined
+  };
+}
 function b64urlToJSON(frag){
   frag=(frag||"").trim();
   try{ if(/%[0-9a-fA-F]{2}/.test(frag)) frag=decodeURIComponent(frag); }catch(e){}
   let b=frag.replace(/-/g,"+").replace(/_/g,"/").replace(/[^A-Za-z0-9+/]/g,"");
   while(b.length%4)b+="=";
   const bin=atob(b); const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
-  return JSON.parse(new TextDecoder().decode(bytes));
+  return normalizePosy(JSON.parse(new TextDecoder().decode(bytes)));
 }
 function jsonToB64url(obj){
   const b64=btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
@@ -562,8 +580,15 @@ function makeLink(){
   const to=document.getElementById("f-to").value.trim();
   const from=document.getElementById("f-from").value.trim();
   const body=document.getElementById("f-body").value.trim();
-  const posy={blooms:picked,to,body,from,greens,wrap:wrapId,ribbon:ribbonId,paper:paperId,ink:inkId};
-  const link=location.origin+"/prssd/#"+jsonToB64url(posy);
+  // compact payload: short keys, flower codes, defaults omitted (matches the app)
+  const d={ b: picked.map(id=>FLOWER2CODE[id]||id) };
+  if(to) d.t=to; if(body) d.d=body; if(from) d.f=from;
+  if(!greens) d.g=0;
+  if(wrapId!=="sheer") d.w=wrapId;
+  if(ribbonId!=="lilac") d.r=ribbonId;
+  if(paperId!=="cream") d.p=paperId;
+  if(inkId!=="ink") d.n=inkId;
+  const link=location.origin+"/prssd/#"+jsonToB64url(d);
 
   const out=document.getElementById("linkout");
   out.innerHTML=`<div class="lbl">your bouquet is ready</div>

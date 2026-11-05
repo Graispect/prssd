@@ -65,9 +65,34 @@ enum PosyCodec {
     static let path = "/prssd/"
     static var base: String { "https://\(host)\(path)" }
 
-    /// The base64url payload — shared by links and CloudKit records.
+    /// Short 2-letter codes for flower ids, so a link stays compact. Shared
+    /// verbatim with the website so links round-trip between app and browser.
+    static let flowerCodes: [String: String] = [
+        "sunflower": "sf", "babysbreath": "bb", "daisy": "da", "lily": "li",
+        "cherryblossom": "cb", "aster": "as", "forgetmenot": "fm", "hydrangea": "hy",
+        "iris": "ir", "statice": "st", "whiterose": "wr", "anemone": "an",
+        "crocus": "cr", "clematis": "cl", "eucalyptus": "eu", "dustymiller": "dm",
+        "thistle": "th", "lavender": "lv", "wisteria": "ws", "bluebell": "bl",
+        "delphinium": "de", "snowdrop": "sd",
+    ]
+    static let codeToFlower: [String: String] =
+        Dictionary(uniqueKeysWithValues: flowerCodes.map { ($1, $0) })
+
+    /// Compact base64url payload (short keys + flower codes + omitted defaults).
+    /// Roughly half the length of the old spelled-out JSON. Older links (full
+    /// keys) still decode — see `decode(payload:)`.
     static func payload(for posy: Posy) -> String {
-        guard let data = try? JSONEncoder().encode(posy) else { return "" }
+        var d: [String: Any] = ["b": posy.blooms.map { flowerCodes[$0] ?? $0 }]
+        if !posy.to.isEmpty   { d["t"] = posy.to }
+        if !posy.body.isEmpty { d["d"] = posy.body }
+        if !posy.from.isEmpty { d["f"] = posy.from }
+        if !posy.greens       { d["g"] = 0 }                       // true is the default
+        if let w = posy.wrap,   w != Wraps.sheer.id   { d["w"] = w }
+        if let r = posy.ribbon, r != Ribbons.lilac.id { d["r"] = r }
+        if let s = posy.seal    { d["s"] = flowerCodes[s] ?? s }
+        if let p = posy.paper,  p != Papers.cream.id  { d["p"] = p }
+        if let n = posy.ink,    n != Inks.ink.id      { d["n"] = n }
+        guard let data = try? JSONSerialization.data(withJSONObject: d) else { return "" }
         return data.base64EncodedString()
             .replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_")
@@ -79,9 +104,22 @@ enum PosyCodec {
             .replacingOccurrences(of: "-", with: "+")
             .replacingOccurrences(of: "_", with: "/")
         while b64.count % 4 != 0 { b64 += "=" }
-        guard let data = Data(base64Encoded: b64),
-              let posy = try? JSONDecoder().decode(Posy.self, from: data) else { return nil }
-        return posy
+        guard let data = Data(base64Encoded: b64) else { return nil }
+        // New compact links are a short-key dictionary; older links are the
+        // full Posy JSON. "blooms" present ⇒ old format.
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              obj["blooms"] == nil else {
+            return try? JSONDecoder().decode(Posy.self, from: data)
+        }
+        let codes = obj["b"] as? [String] ?? []
+        let seal = (obj["s"] as? String).map { codeToFlower[$0] ?? $0 }
+        return Posy(blooms: codes.map { codeToFlower[$0] ?? $0 },
+                    to: obj["t"] as? String ?? "",
+                    body: obj["d"] as? String ?? "",
+                    from: obj["f"] as? String ?? "",
+                    greens: (obj["g"] as? Int ?? 1) != 0,
+                    wrap: obj["w"] as? String, ribbon: obj["r"] as? String,
+                    seal: seal, paper: obj["p"] as? String, ink: obj["n"] as? String)
     }
 
     /// A self-contained link. Everything is in the fragment (`#...`).
