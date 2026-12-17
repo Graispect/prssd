@@ -15,6 +15,13 @@ they open it, press it into their own garden, and can write you a letter back.
   <img src="docs/screenshots/04-receive.png" width="180" alt="opening a bouquet">
 </p>
 
+### try it
+
+- **in your browser, no iphone needed:** [open a bouquet i sent you](https://graispect.com/prssd/?d=eyJiIjpbInNmIiwiZGEiLCJmbSIsImh5IiwiZXUiXSwidCI6InlvdSIsImQiOiJhIGxpdHRsZSBib3VxdWV0IGZyb20gbXkgcG9ydGZvbGlvLiB0YXAgYXJvdW5kLiIsImYiOiJtayJ9). this is the real link format the app sends.
+- **on iphone:** [get it on the app store](https://apps.apple.com/us/app/prssd/id6802558645).
+- **run the code:** see [run it](#run-it) below.
+- **see the tests:** every push runs them automatically. [watch the runs here](https://github.com/Graispect/prssd/actions).
+
 ---
 
 ### what's in here
