@@ -1,0 +1,17 @@
+# xcode
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.moved-aside
+
+# macos
+.DS_Store
+
+# secrets (never commit these)
+*.p8
+*.p12
+*.mobileprovision
+.env
+GoogleService-Info.plist

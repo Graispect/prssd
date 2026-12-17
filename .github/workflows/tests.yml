@@ -1,0 +1,29 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unit-tests:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: pick an iphone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: run unit tests
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project prssd.xcodeproj \
+            -scheme prssd \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:prssdTests \
+            CODE_SIGNING_ALLOWED=NO
